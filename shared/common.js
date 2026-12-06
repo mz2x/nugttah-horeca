@@ -199,7 +199,9 @@
     function v(x){
       var s = String(x == null ? "" : x);
       // Text typed by anyone (brand, notes) must not run as a spreadsheet formula.
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      // Look past leading spaces and invisible direction marks, which some apps skip.
+      var t = s.replace(/^[\s​-‏‪-‮⁦-⁩﻿]+/, "");
+      if (/^[=+\-@]/.test(t) || /^[\t\r]/.test(s)) s = "'" + s;
       if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
       return s;
     }
