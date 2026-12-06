@@ -625,6 +625,17 @@
     </div>
   </section>
 
+  <section id="screen-gate" class="screen" hidden>
+    <form class="pin-card" id="gateForm">
+      <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+      <h2>عجلة جوائز نقطة</h2>
+      <p style="margin:0;color:var(--ink-muted)">اكتب رمز الدخول.</p>
+      <input id="gateInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="رمز الدخول">
+      <div class="field-error" id="gateError"></div>
+      <button type="submit" class="roll-btn">دخول</button>
+    </form>
+  </section>
+
   <section id="screen-pin" class="screen" hidden>
     <form class="pin-card" id="pinForm">
       <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
@@ -782,13 +793,18 @@
 
   function $(id){ return document.getElementById(id); }
 
-  var SCREENS = ["picker", "ipad", "tv", "pin", "admin", "offline"];
+  var SCREENS = ["gate", "picker", "ipad", "tv", "pin", "admin", "offline"];
+
+  // Entry code for the whole wheel site. Each device remembers it, so the TV and iPad
+  // don't ask again after a reload. Changing WHEEL_PIN locks every device again.
+  var WHEEL_PIN = "2030", GATE_KEY = "nugttah_horeca_wheel_gate";
+  function gateOpen(){ try { return localStorage.getItem(GATE_KEY) === WHEEL_PIN; } catch (e){ return false; } }
   function showScreen(name){
     SCREENS.forEach(function(s){
       var node = $("screen-" + s);
       if (node) node.hidden = (s !== name);
     });
-    $("roleReset").hidden = (name === "picker");
+    $("roleReset").hidden = (name === "picker" || name === "gate");
     $("roleResetConfirm").hidden = true;
   }
 
@@ -802,6 +818,7 @@
   var mounted = { ipad: false, tv: false, admin: false };
 
   function render(){
+    if (!gateOpen()){ showScreen("gate"); setTimeout(function(){ $("gateInput").focus(); }, 50); return; }
     var role = currentRole();
     if (!role){ showScreen("picker"); return; }
     if (!db){ showScreen("offline"); return; }
@@ -817,6 +834,14 @@
   $("pickIpad").addEventListener("click", function(){ storeRole("ipad"); render(); });
   $("pickTv").addEventListener("click", function(){ storeRole("tv"); render(); });
   $("pickAdmin").addEventListener("click", function(){ storeRole("admin"); render(); });
+
+  $("gateForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (H.toLatinDigits($("gateInput").value).trim() === WHEEL_PIN){
+      try { localStorage.setItem(GATE_KEY, WHEEL_PIN); } catch (err){}
+      $("gateError").textContent = ""; $("gateInput").value = ""; render();
+    } else { $("gateError").textContent = "الرمز غير صحيح."; $("gateInput").select(); }
+  });
 
   $("pinForm").addEventListener("submit", function(e){
     e.preventDefault();

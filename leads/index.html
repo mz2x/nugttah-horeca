@@ -308,6 +308,7 @@
     <div class="who">
       <h2 id="meName"></h2>
       <span id="meCount"></span>
+      <button type="button" class="link-btn" id="editMeBtn" style="align-self:flex-start;margin-top:6px;padding:5px 12px">تعديل الاسم والصورة</button>
     </div>
   </div>
 
@@ -428,13 +429,43 @@
     </div>
     <div class="photo-pick">
       <span id="newAvatar"></span>
-      <label class="btn-ghost" for="newPhoto" style="display:inline-block">اختر صورة</label>
+      <label class="btn-ghost" for="newPhoto" style="display:inline-block">اختر صورة (اختياري)</label>
       <input type="file" id="newPhoto" accept="image/*" hidden>
     </div>
+    <div class="field">
+      <label for="newPass">كلمة المرور</label>
+      <input id="newPass" type="password" maxlength="40" autocomplete="new-password" placeholder="4 خانات أو أكثر">
+    </div>
+    <div class="field">
+      <label for="newPass2">أعد كتابة كلمة المرور</label>
+      <input id="newPass2" type="password" maxlength="40" autocomplete="new-password">
+    </div>
+    <p style="margin:0;color:var(--ink-muted);font-size:0.85rem">لا تستخدم كلمة مرور حساباتك الثانية.</p>
     <div class="form-error" id="addError"></div>
     <div class="modal-actions">
       <button type="button" class="btn-ghost" id="addCancel">إلغاء</button>
       <button type="submit" class="btn-main" id="addSave" style="padding:12px 22px;font-size:1rem">حفظ</button>
+    </div>
+  </form>
+</div>
+
+<!-- ================= Edit me modal ================= -->
+<div class="modal" id="editModal" hidden>
+  <form class="card form" id="editForm" autocomplete="off">
+    <h3>تعديل بياناتك</h3>
+    <div class="field">
+      <label for="editName">الاسم</label>
+      <input id="editName" type="text" maxlength="40">
+    </div>
+    <div class="photo-pick">
+      <span id="editAvatar"></span>
+      <label class="btn-ghost" for="editPhoto" style="display:inline-block">غيّر الصورة</label>
+      <input type="file" id="editPhoto" accept="image/*" hidden>
+    </div>
+    <div class="form-error" id="editError"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="editCancel">إلغاء</button>
+      <button type="submit" class="btn-main" id="editSave" style="padding:12px 22px;font-size:1rem">حفظ</button>
     </div>
   </form>
 </div>
@@ -591,8 +622,9 @@
   var newPhotoData = "";
   function openAdd(){
     newPhotoData = "";
-    $("newName").value = "";
+    $("newName").value = ""; $("newPass").value = ""; $("newPass2").value = "";
     $("addError").textContent = "";
+    $("addSave").disabled = false;
     $("newAvatar").innerHTML = avatar(null, "md");
     $("addModal").hidden = false;
     setTimeout(function(){ $("newName").focus(); }, 50);
@@ -614,11 +646,20 @@
     var name = $("newName").value.trim().replace(/\s+/g, " ");
     if (name.length < 2){ $("addError").textContent = "اكتب اسمك."; return; }
     if (personByName(name)){ $("addError").textContent = "هذا الاسم موجود. اختره من القائمة."; return; }
-    var ref = salesCol.doc();
-    ref.set({ name: name, photo: newPhotoData, createdAt: Date.now() }).catch(function(){ toast("ما انحفظ الاسم. حاول ثانية.", true); });
-    $("addModal").hidden = true;
-    people.push({ id: ref.id, name: name, photo: newPhotoData, createdAt: Date.now() });
-    location.hash = "#/p/" + encodeURIComponent(ref.id);
+    var pass = $("newPass").value;
+    if (pass.length < 4){ $("addError").textContent = "كلمة المرور لازم تكون 4 خانات أو أكثر."; $("newPass").focus(); return; }
+    if (pass !== $("newPass2").value){ $("addError").textContent = "الكلمتين مو نفس بعض."; $("newPass2").focus(); return; }
+    if (!window.crypto || !crypto.subtle){ $("addError").textContent = "المتصفح ما يدعم كلمة المرور. افتح الرابط من Safari أو Chrome."; return; }
+    $("addSave").disabled = true;
+    var ref = salesCol.doc(), salt = newSalt(), photo = newPhotoData;
+    hashPassword(pass, salt).then(function(hash){
+      var doc = { name: name, role: "sales", photo: photo, pwHash: hash, pwSalt: salt, createdAt: Date.now() };
+      ref.set(doc).catch(function(){ toast("ما انحفظ الاسم. حاول ثانية.", true); });
+      remember(ref.id, hash);
+      $("addModal").hidden = true;
+      if (!personById(ref.id)) people.push({ id: ref.id, name: name, nameAr: "", role: "sales", photo: photo, pwHash: hash, pwSalt: salt, createdAt: doc.createdAt });
+      location.hash = "#/p/" + encodeURIComponent(ref.id);
+    }).catch(function(){ $("addSave").disabled = false; $("addError").textContent = "صار خطأ. حاول ثانية."; });
   });
 
   // ---------------- Person password ----------------
@@ -744,6 +785,45 @@
       clearTimeout(pendingTimer);
       pendingTimer = setTimeout(function(){ pendingDel = null; renderPerson(); }, 3000);
     }
+  });
+
+  // ---------------- Edit my name and photo ----------------
+  var editPhotoData = null;
+  $("editMeBtn").addEventListener("click", function(){
+    var p = personById(current.personId);
+    if (!p) return;
+    editPhotoData = null;
+    $("editName").value = p.name;
+    $("editAvatar").innerHTML = avatar(p, "md");
+    $("editError").textContent = "";
+    $("editModal").hidden = false;
+    setTimeout(function(){ $("editName").focus(); }, 50);
+  });
+  $("editCancel").addEventListener("click", function(){ $("editModal").hidden = true; });
+  $("editPhoto").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    H.fileToAvatar(f).then(function(data){
+      editPhotoData = data;
+      $("editAvatar").innerHTML = avatar({ name: $("editName").value, photo: data }, "md");
+    }).catch(function(){ $("editError").textContent = "ما قدرنا نقرأ الصورة. جرّب صورة ثانية."; });
+    this.value = "";
+  });
+  $("editForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var p = personById(current.personId);
+    if (!p) return;
+    var name = $("editName").value.trim().replace(/\s+/g, " ");
+    if (name.length < 2){ $("editError").textContent = "اكتب اسمك."; return; }
+    var other = personByName(name);
+    if (other && other.id !== p.id){ $("editError").textContent = "هذا الاسم مستخدم لشخص ثاني."; return; }
+    var upd = {};
+    if (name !== p.name) upd.name = name;
+    if (editPhotoData) upd.photo = editPhotoData;
+    $("editModal").hidden = true;
+    if (!Object.keys(upd).length) return;
+    salesCol.doc(p.id).update(upd).catch(function(){ toast("ما انحفظ التعديل. حاول ثانية.", true); });
+    toast("انحفظ التعديل");
   });
 
   $("mePhotoBtn").addEventListener("click", function(){ $("mePhotoInput").click(); });
