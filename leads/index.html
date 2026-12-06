@@ -241,6 +241,9 @@
     background: rgba(0,0,0,0.18); border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px;
     color: var(--ink); font-size: 1.6rem; text-align: center; letter-spacing: 0.4em;
   }
+  .lock-card .avatar{ align-self: center; }
+  .lock-card input{ font-size: 1.15rem; letter-spacing: 0.15em; }
+  .team-row .muted{ color: var(--ink-muted); font-size: 0.8rem; }
 
   /* ---------- Sheet ---------- */
   .sheet-head{ display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -334,10 +337,24 @@
     </form>
 
     <section class="card">
-      <div class="list-head"><h3>ليدزك</h3><span id="myListCount"></span></div>
+      <div class="list-head"><h3 dir="ltr">Your Leads</h3><span id="myListCount"></span></div>
       <div class="lead-list" id="myLeads"></div>
     </section>
   </div>
+</main>
+
+<!-- ================= Person password ================= -->
+<main id="screen-lock" class="wrap" hidden>
+  <form class="card pin-card lock-card" id="lockForm" autocomplete="off">
+    <span id="lockAvatar"></span>
+    <h2 id="lockName"></h2>
+    <p id="lockHint" style="margin:0;color:var(--ink-muted)"></p>
+    <input id="lockPass" type="password" maxlength="40" aria-label="كلمة المرور">
+    <input id="lockPass2" type="password" maxlength="40" aria-label="أعد كتابة كلمة المرور" placeholder="أعد كتابتها" hidden>
+    <div class="form-error" id="lockError"></div>
+    <button type="submit" class="btn-main" id="lockBtn">دخول</button>
+    <a class="link-btn" href="#/" id="lockBack" style="align-self:center">مو أنا، رجوع للفريق</a>
+  </form>
 </main>
 
 <!-- ================= PIN ================= -->
@@ -441,7 +458,7 @@
   // ---------------- Data ----------------
   if (salesCol){
     salesCol.orderBy("createdAt", "asc").onSnapshot(function(snap){
-      people = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales", photo: x.photo || "", createdAt: x.createdAt || 0 }; })
+      people = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales", photo: x.photo || "", pwHash: x.pwHash || "", pwSalt: x.pwSalt || "", createdAt: x.createdAt || 0 }; })
         .filter(function(p){ return p.name; });
       loaded.people = true;
       route();
@@ -500,7 +517,7 @@
   window.addEventListener("hashchange", route);
 
   function show(name){
-    ["team", "person", "pin", "sheet"].forEach(function(s){ $("screen-" + s).hidden = (s !== name); });
+    ["team", "person", "lock", "pin", "sheet"].forEach(function(s){ $("screen-" + s).hidden = (s !== name); });
     current.screen = name;
   }
 
@@ -518,6 +535,7 @@
       if (!personById(id)){ location.hash = "#/"; return; }
       current.personId = id;
       try { localStorage.setItem(ME_KEY, id); } catch (e){}
+      if (!isUnlocked(personById(id))){ if (current.screen !== "lock" || lockFor !== id || lockSetting !== !personById(id).pwHash) showLock(personById(id)); return; }
       show("person"); renderPerson(); return;
     }
     // Home: a phone that already picked someone goes straight to their page.
@@ -531,7 +549,7 @@
 
   function refresh(){
     if (current.screen === "team") renderTeam();
-    else if (current.screen === "person") renderPerson();
+    else if (current.screen === "person"){ if (isUnlocked(personById(current.personId))) renderPerson(); else route(); }
     else if (current.screen === "sheet") renderSheet();
   }
 
@@ -541,9 +559,8 @@
 
   function renderTeam(){
     var html = salesTeam().map(function(p){
-      var n = rowsOf(p.id).length;
       return '<button type="button" class="person-card" data-id="' + esc(p.id) + '">' + avatar(p) +
-        '<span class="name">' + esc(p.name) + '</span><span class="count-chip">' + leadsWord(n) + "</span></button>";
+        '<span class="name">' + esc(p.name) + "</span></button>";
     }).join("");
     html += '<button type="button" class="person-card add-card" id="addPersonBtn"><span class="plus">' +
       '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
@@ -565,6 +582,7 @@
     location.hash = "#/p/" + encodeURIComponent(card.getAttribute("data-id"));
   });
   $("backBtn").addEventListener("click", function(){
+    forget(current.personId);
     try { localStorage.removeItem(ME_KEY); } catch (e){}
     location.hash = "#/";
   });
@@ -601,6 +619,88 @@
     $("addModal").hidden = true;
     people.push({ id: ref.id, name: name, photo: newPhotoData, createdAt: Date.now() });
     location.hash = "#/p/" + encodeURIComponent(ref.id);
+  });
+
+  // ---------------- Person password ----------------
+  // Each person picks a password the first time they open their page. The phone remembers the
+  // hash it unlocked with; an admin reset removes the hash, so every phone is locked again.
+  var AUTH_KEY = "nugttah_horeca_leads_auth";
+  var lockFor = "", lockSetting = false;
+  function authMap(){ try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "{}") || {}; } catch (e){ return {}; } }
+  function saveAuth(m){ try { localStorage.setItem(AUTH_KEY, JSON.stringify(m)); } catch (e){} }
+  function remember(id, hash){ var m = authMap(); m[id] = hash; saveAuth(m); }
+  function forget(id){ var m = authMap(); delete m[id]; saveAuth(m); }
+  function isUnlocked(p){ return !!(p && p.pwHash && authMap()[p.id] === p.pwHash); }
+
+  function hashPassword(pass, salt){
+    var data = new TextEncoder().encode(salt + ":" + H.toLatinDigits(pass));
+    return crypto.subtle.digest("SHA-256", data).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function newSalt(){
+    var a = new Uint8Array(16); crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+
+  function showLock(p){
+    lockFor = p.id;
+    var setting = lockSetting = !p.pwHash;
+    $("lockAvatar").innerHTML = avatar(p, "md");
+    $("lockName").textContent = p.name;
+    $("lockHint").textContent = setting ? "أول مرة تدخل؟ اختر كلمة مرور لصفحتك (4 خانات أو أكثر)." : "اكتب كلمة المرور حقتك.";
+    $("lockPass").value = ""; $("lockPass2").value = "";
+    $("lockPass").placeholder = setting ? "كلمة مرور جديدة" : "كلمة المرور";
+    $("lockPass").setAttribute("autocomplete", setting ? "new-password" : "current-password");
+    $("lockPass2").hidden = !setting;
+    $("lockBtn").textContent = setting ? "احفظ وادخل" : "دخول";
+    $("lockBtn").disabled = false;
+    $("lockError").textContent = "";
+    show("lock");
+    setTimeout(function(){ $("lockPass").focus(); }, 50);
+  }
+
+  $("lockBack").addEventListener("click", function(){ try { localStorage.removeItem(ME_KEY); } catch (e){} });
+
+  $("lockForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var p = personById(lockFor);
+    if (!p) return;
+    var err = $("lockError"), btn = $("lockBtn");
+    var pass = $("lockPass").value;
+    if (!window.crypto || !crypto.subtle){ err.textContent = "المتصفح ما يدعم كلمة المرور. افتح الرابط من Safari أو Chrome."; return; }
+    if (!p.pwHash){
+      if (pass.length < 4){ err.textContent = "كلمة المرور لازم تكون 4 خانات أو أكثر."; return; }
+      if (pass !== $("lockPass2").value){ err.textContent = "الكلمتين مو نفس بعض."; $("lockPass2").focus(); return; }
+      btn.disabled = true; err.textContent = "";
+      var salt = newSalt(), ref = salesCol.doc(p.id);
+      hashPassword(pass, salt).then(function(hash){
+        // Transaction: if someone set a password on this name a moment ago, don't overwrite it.
+        return H.db.runTransaction(function(tx){
+          return tx.get(ref).then(function(doc){
+            if (!doc.exists) throw new Error("gone");
+            if ((doc.data() || {}).pwHash) throw new Error("taken");
+            tx.update(ref, { pwHash: hash, pwSalt: salt });
+          });
+        }).then(function(){
+          remember(p.id, hash); p.pwHash = hash; p.pwSalt = salt;
+          toast("انحفظت كلمة المرور");
+          route();
+        });
+      }).catch(function(x){
+        btn.disabled = false;
+        err.textContent = x && x.message === "taken" ? "فيه كلمة مرور انحطت على هذا الاسم. اكتبها، أو اطلب من الإدارة تسوي لها ريست."
+          : "ما انحفظت. تأكد من النت وحاول ثانية.";
+      });
+      return;
+    }
+    btn.disabled = true;
+    hashPassword(pass, p.pwSalt).then(function(hash){
+      btn.disabled = false;
+      if (hash !== p.pwHash){ err.textContent = "كلمة المرور غلط. نسيتها؟ اطلب من الإدارة ريست."; $("lockPass").select(); return; }
+      remember(p.id, hash);
+      route();
+    });
   });
 
   // ---------------- Person page ----------------
@@ -715,7 +815,7 @@
   });
 
   // ---------------- Sheet ----------------
-  var sheetDel = null, sheetTimer = null, teamDel = null, teamTimer = null;
+  var sheetDel = null, sheetTimer = null, teamDel = null, teamTimer = null, teamReset = null, resetTimer = null;
 
   function filteredRows(){
     var fp = $("fPerson").value, fs = $("fSource").value;
@@ -771,8 +871,12 @@
 
     $("teamAdmin").innerHTML = people.length ? people.map(function(p){
       var n = rowsOf(p.id).length;
-      return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + " · " + leadsWord(n) + "</span>" +
-        '<button type="button" class="row-delete' + (teamDel === p.id ? " confirm" : "") + '" data-id="' + esc(p.id) + '">' +
+      var reset = p.role === "admin" ? "" : p.pwHash
+        ? '<button type="button" class="row-delete' + (teamReset === p.id ? " confirm" : "") + '" data-act="reset" data-id="' + esc(p.id) + '">' +
+          (teamReset === p.id ? "تأكيد الريست؟" : "ريست كلمة المرور") + "</button>"
+        : '<span class="muted">ما حط كلمة مرور</span>';
+      return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + " · " + leadsWord(n) + "</span>" + reset +
+        '<button type="button" class="row-delete' + (teamDel === p.id ? " confirm" : "") + '" data-act="delete" data-id="' + esc(p.id) + '">' +
         (teamDel === p.id ? "تأكيد حذف الاسم؟" : "حذف الاسم") + "</button></div>";
     }).join("") : '<p class="empty">ما فيه أسماء.</p>';
   }
@@ -805,6 +909,19 @@
     var btn = e.target.closest ? e.target.closest(".row-delete") : null;
     if (!btn) return;
     var id = btn.getAttribute("data-id");
+    if (btn.getAttribute("data-act") === "reset"){
+      if (teamReset === id){
+        clearTimeout(resetTimer); teamReset = null;
+        var FV = firebase.firestore.FieldValue;
+        salesCol.doc(id).update({ pwHash: FV.delete(), pwSalt: FV.delete() })
+          .then(function(){ toast("انمسحت كلمة المرور. يختار وحدة جديدة أول ما يفتح صفحته."); })
+          .catch(function(){ toast("ما صار الريست. حاول ثانية.", true); });
+      } else {
+        teamReset = id; renderSheet();
+        clearTimeout(resetTimer); resetTimer = setTimeout(function(){ teamReset = null; renderSheet(); }, 3000);
+      }
+      return;
+    }
     if (teamDel === id){
       clearTimeout(teamTimer); teamDel = null;
       salesCol.doc(id).delete().catch(function(){ toast("ما انحذف.", true); });
