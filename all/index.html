@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D425F">
+<meta name="robots" content="noindex">
+<title>كل البيانات · معرض هوريكا</title>
+<link rel="icon" href="../shared/logo-navy.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-app-compat.min.js" integrity="sha384-5VOgTkPdYHHb9SLZYAL2tOkq4hD35odr/5sSt1mYSmLwkg15AHp6R63/LQyVEQwE" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-firestore-compat.min.js" integrity="sha384-mJ4QIyYzQ/D1Pd/zHwTF1Ty6SjO96zzmXz539W2CQUj4zrjHhE3edWi6WIy819ZP" crossorigin="anonymous"></script>
+<script src="../shared/brands.js"></script>
+<script src="../shared/common.js"></script>
+<style>
+  :root{
+    --bg: #0D425F; --panel: rgba(255,255,255,0.06); --panel-2: rgba(255,255,255,0.11);
+    --line: rgba(255,255,255,0.16); --line-strong: rgba(255,255,255,0.30);
+    --ink: #FFFFFF; --ink-muted: rgba(255,255,255,0.72); --ink-faint: rgba(255,255,255,0.55);
+    --accent: #F8AE4E; --accent-ink: #0D425F; --mint: #90DEC1; --pink: #ECB1D1; --error: #E9877A;
+    --font-display: "Cairo", "Tajawal", sans-serif; --font-body: "Tajawal", "Cairo", sans-serif;
+  }
+  *{ box-sizing: border-box; }
+  html{ -webkit-text-size-adjust: 100%; }
+  body{ margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; padding-bottom: env(safe-area-inset-bottom); }
+  h1, h2, h3{ font-family: var(--font-display); font-weight: 800; margin: 0; }
+  button, input{ font-family: inherit; }
+  button:focus-visible, input:focus-visible, a:focus-visible{ outline: 2px solid #FBC57E; outline-offset: 3px; }
+  [hidden]{ display: none !important; }
+  .dev-badge{ position: fixed; top: 10px; inset-inline-end: 10px; z-index: 60; background: var(--pink); color: var(--accent-ink); font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; }
+  .wrap{ width: min(1180px, 100%); margin: 0 auto; padding: 20px clamp(14px, 4vw, 36px) 48px; }
+
+  .pin-card{ width: min(380px, 100%); margin: 10vh auto 0; text-align: center; display: flex; flex-direction: column; gap: 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px 22px; }
+  .pin-card img{ height: 46px; align-self: center; }
+  .pin-card input{ background: rgba(0,0,0,0.18); border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px; color: var(--ink); font-size: 1.6rem; text-align: center; letter-spacing: 0.4em; }
+  .form-error{ color: var(--error); font-weight: 700; min-height: 1.2em; font-size: 0.9rem; }
+  .btn-main{ background: var(--accent); color: var(--accent-ink); border: none; border-radius: 12px; padding: 14px 18px; font-weight: 800; font-family: var(--font-display); font-size: 1.05rem; cursor: pointer; }
+  .btn-ghost{ background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 16px; font-weight: 800; font-family: var(--font-display); cursor: pointer; }
+  .link-btn{ color: var(--ink-muted); text-decoration: none; font-weight: 700; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; }
+
+  .topbar{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .topbar img{ height: 30px; }
+  .head{ display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .head h1{ font-size: clamp(1.4rem, 4vw, 2rem); }
+  .head p{ margin: 4px 0 0; color: var(--ink-muted); font-size: 0.9rem; }
+  .actions{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .stats{ display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 14px; }
+  .stat{ background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat .n{ font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .l{ color: var(--ink-muted); font-size: 0.8rem; }
+  .stat.total{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .stat.total .l{ color: var(--accent-ink); }
+  .search{ width: 100%; background: rgba(0,0,0,0.18); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; color: var(--ink); font-size: 1rem; margin-bottom: 12px; }
+  .search::placeholder{ color: var(--ink-faint); }
+
+  .table-wrap{ border: 1px solid var(--line); border-radius: 16px; overflow: auto; max-height: 70vh; background: var(--panel); }
+  table{ width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  thead th{ position: sticky; top: 0; background: #164E6C; text-align: start; padding: 11px 12px; font-size: 0.78rem; color: var(--ink-muted); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody td{ padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+  tbody tr:last-child td{ border-bottom: none; }
+  td.brand{ font-weight: 800; font-family: var(--font-display); }
+  td.phone span, td.time{ direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.notes{ max-width: 300px; white-space: pre-wrap; color: var(--ink-muted); }
+  .src{ border-radius: 999px; padding: 1px 8px; font-weight: 700; font-size: 0.74rem; color: var(--accent-ink); white-space: nowrap; }
+  .src.direct{ background: var(--mint); } .src.wheel{ background: var(--pink); }
+  .empty{ text-align: center; color: var(--ink-muted); padding: 28px 12px; margin: 0; }
+
+  @media (max-width: 640px){
+    .head{ align-items: stretch; }
+    .actions{ width: 100%; }
+    .actions button{ flex: 1; }
+    .actions .btn-main{ flex-basis: 100%; }
+    .stats{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat.total{ grid-column: 1 / -1; }
+    .table-wrap{ max-height: none; overflow: visible; border: none; background: transparent; border-radius: 0; }
+    .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td{ display: block; width: 100%; }
+    .table-wrap thead{ display: none; }
+    .table-wrap tr{ background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .table-wrap td{ border: none !important; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; }
+    .table-wrap td::before{ content: attr(data-label); color: var(--ink-faint); font-size: 0.78rem; flex: none; padding-top: 2px; }
+    .table-wrap td.brand{ font-size: 1.05rem; padding-bottom: 6px; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap td.brand::before{ content: none; }
+    .table-wrap td.notes{ max-width: none; }
+    .table-wrap td.notes:empty{ display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="dev-badge" id="devBadge" hidden>نسخة تجريبية (dev)</div>
+
+<main id="screen-pin" class="wrap" hidden>
+  <form class="pin-card" id="pinForm">
+    <img src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+    <h2>كل البيانات</h2>
+    <p style="margin:0;color:var(--ink-muted)">فيها أرقام جوالات، اكتب رمز الدخول.</p>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="رمز الدخول">
+    <div class="form-error" id="pinError"></div>
+    <button type="submit" class="btn-main">دخول</button>
+    <a class="link-btn" href="../" style="align-self:center">رجوع</a>
+  </form>
+</main>
+
+<main id="screen-data" class="wrap" hidden>
+  <div class="topbar">
+    <a class="link-btn" href="../">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      الرئيسية
+    </a>
+    <img src="../shared/logo-white.svg" alt="نقطة">
+  </div>
+  <div class="head">
+    <div>
+      <h1>كل البيانات · معرض هوريكا</h1>
+      <p>كل اللي انسجل في موقع العملاء وعجلة الجوائز، يتحدث لحاله.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-main" id="xlsxBtn">حمّل كل شي (Excel)</button>
+      <button type="button" class="btn-ghost" id="csvBtn">CSV</button>
+      <button type="button" class="btn-ghost" id="pdfBtn">PDF</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <input class="search" id="search" type="search" placeholder="ابحث باسم البراند أو الرقم أو الموظف" autocomplete="off">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>البراند</th><th>رقم الجوال</th><th>موظف المبيعات</th><th>المصدر</th><th>الجائزة</th><th>ملاحظات</th><th>مسجل في نقطة</th><th>وقت التسجيل</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>ما فيه بيانات.</p>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var H = window.HORECA;
+  var esc = H.escapeHtml;
+  function $(id){ return document.getElementById(id); }
+  if (H.DEV) $("devBadge").hidden = false;
+
+  var people = [], leads = [], spins = [], started = false;
+
+  function show(name){ $("screen-pin").hidden = name !== "pin"; $("screen-data").hidden = name !== "data"; }
+
+  function start(){
+    if (started) return;
+    started = true;
+    show("data");
+    if (!H.db){ $("tbody").innerHTML = ""; $("empty").hidden = false; $("empty").textContent = "ما قدرنا نتصل. تأكد من النت وأعد تحميل الصفحة."; return; }
+    H.col("sales").onSnapshot(function(snap){
+      people = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales" }; });
+      render();
+    }, function(){});
+    H.col("leads").orderBy("createdAt", "desc").limit(5000).onSnapshot(function(snap){
+      leads = snap.docs.map(function(d){
+        var x = d.data() || {};
+        return { source: "direct", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "", salesId: x.salesId || "",
+          salesName: x.salesName || "", registered: !!x.registered, prizeLabel: "", category: "", createdAt: x.createdAt || 0 };
+      });
+      render();
+    }, function(){});
+    H.col("spins").orderBy("createdAt", "desc").limit(5000).onSnapshot(function(snap){
+      spins = snap.docs.map(function(d){
+        var x = d.data() || {};
+        return { source: "wheel", brandName: x.brandName || "", phone: x.phone || "", notes: "", salesId: x.salesId || "",
+          salesName: x.salesName || "", registered: !!x.registered, prizeLabel: x.prizeLabel || "", category: x.category || "", createdAt: x.createdAt || 0 };
+      });
+      render();
+    }, function(){});
+  }
+
+  // The salesperson's current name (by id, then by the name typed on the wheel).
+  function personName(r){
+    var i;
+    for (i = 0; i < people.length; i++) if (r.salesId && people[i].id === r.salesId) return people[i].name;
+    var n = H.normalizeArabic(r.salesName);
+    if (n) for (i = 0; i < people.length; i++){
+      if (H.normalizeArabic(people[i].name) === n || (people[i].nameAr && H.normalizeArabic(people[i].nameAr) === n)) return people[i].name;
+    }
+    return r.salesName || "بدون اسم";
+  }
+  function allRows(){ return leads.concat(spins).sort(function(a, b){ return b.createdAt - a.createdAt; }); }
+  function visibleRows(){
+    var q = H.normalizeArabic($("search").value || "");
+    var qd = H.toLatinDigits($("search").value || "").replace(/\D/g, "");
+    return allRows().filter(function(r){
+      if (!q) return true;
+      return H.normalizeArabic(r.brandName).indexOf(q) !== -1 || H.normalizeArabic(personName(r)).indexOf(q) !== -1 ||
+        (qd && r.phone.indexOf(qd) !== -1) || H.normalizeArabic(r.notes).indexOf(q) !== -1;
+    });
+  }
+  function srcLabel(r){ return r.source === "wheel" ? "العجلة" : "مباشر"; }
+
+  function render(){
+    var all = allRows();
+    var nReg = all.filter(function(r){ return r.registered; }).length;
+    var brands = {};
+    all.forEach(function(r){ brands[H.normalizeArabic(r.brandName)] = 1; });
+    $("stats").innerHTML = [
+      { n: all.length, l: "كل التسجيلات", c: "total" },
+      { n: leads.length, l: "مباشر (موقع العملاء)" },
+      { n: spins.length, l: "عجلة الجوائز" },
+      { n: Object.keys(brands).length, l: "براند مختلف" },
+      { n: nReg, l: "مسجلين في نقطة" }
+    ].map(function(s){ return '<div class="stat ' + (s.c || "") + '"><div class="n">' + s.n + '</div><div class="l">' + esc(s.l) + "</div></div>"; }).join("");
+
+    var rows = visibleRows();
+    $("empty").hidden = rows.length > 0;
+    $("empty").textContent = all.length ? "ما فيه نتائج للبحث." : "ما فيه بيانات للحين.";
+    $("tbody").innerHTML = rows.map(function(r){
+      return '<tr><td class="brand">' + esc(r.brandName) + ' <span class="src ' + r.source + '">' + srcLabel(r) + "</span></td>" +
+        '<td class="phone" data-label="الجوال"><span>' + esc(r.phone) + "</span></td>" +
+        '<td data-label="الموظف">' + esc(personName(r)) + "</td>" +
+        '<td data-label="المصدر">' + srcLabel(r) + "</td>" +
+        '<td data-label="الجائزة">' + esc(r.prizeLabel || "—") + "</td>" +
+        '<td class="notes" data-label="ملاحظات">' + esc(r.notes) + "</td>" +
+        '<td data-label="مسجل في نقطة">' + (r.registered ? "نعم" : "لا") + "</td>" +
+        '<td class="time" data-label="الوقت">' + esc(H.fmtShort(r.createdAt)) + "</td></tr>";
+    }).join("");
+  }
+  $("search").addEventListener("input", render);
+
+  // ---------------- Export (always everything, never filtered) ----------------
+  var HEADER = ["اسم البراند", "رقم الجوال", "موظف المبيعات", "المصدر", "الجائزة", "نوع الجائزة", "ملاحظات إضافية", "مسجل في نقطة", "وقت التسجيل"];
+  function exportRows(){
+    return allRows().slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
+      return [r.brandName, r.phone, personName(r), srcLabel(r), r.prizeLabel, r.category, r.notes, r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
+    });
+  }
+  function perPerson(){
+    var map = {}, order = [];
+    allRows().forEach(function(r){
+      var name = personName(r), k = H.normalizeArabic(name);
+      if (!map[k]){ map[k] = { name: name, d: 0, w: 0 }; order.push(k); }
+      if (r.source === "wheel") map[k].w++; else map[k].d++;
+    });
+    return order.map(function(k){ return map[k]; }).sort(function(a, b){ return (b.d + b.w) - (a.d + a.w); });
+  }
+  function perPrize(){
+    var map = {}, order = [];
+    spins.forEach(function(r){ var k = r.prizeLabel || "—"; if (!map[k]){ map[k] = 0; order.push(k); } map[k]++; });
+    return order.map(function(k){ return [k, map[k]]; }).sort(function(a, b){ return b[1] - a[1]; });
+  }
+  function fileBase(){ return "nugttah-horeca-all_" + H.stamp(); }
+
+  $("xlsxBtn").addEventListener("click", function(){
+    var rows = exportRows();
+    H.download(fileBase() + ".xlsx", H.toXlsx([
+      { name: "كل شي", header: HEADER, rows: rows, widths: [26, 16, 20, 10, 28, 14, 44, 12, 20] },
+      { name: "موقع العملاء", header: HEADER, rows: rows.filter(function(r){ return r[3] === "مباشر"; }), widths: [26, 16, 20, 10, 28, 14, 44, 12, 20] },
+      { name: "عجلة الجوائز", header: HEADER, rows: rows.filter(function(r){ return r[3] === "العجلة"; }), widths: [26, 16, 20, 10, 28, 14, 44, 12, 20] },
+      { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "مباشر", "العجلة", "المجموع"],
+        rows: perPerson().map(function(s){ return [s.name, s.d, s.w, s.d + s.w]; }), widths: [26, 10, 10, 10] },
+      { name: "الجوائز", header: ["الجائزة", "العدد"], rows: perPrize(), widths: [32, 10] }
+    ]));
+  });
+  $("csvBtn").addEventListener("click", function(){ H.download(fileBase() + ".csv", H.toCsv(HEADER, exportRows())); });
+  $("pdfBtn").addEventListener("click", function(){
+    var rows = exportRows();
+    H.printReport({
+      title: "كل البيانات · معرض هوريكا",
+      subtitle: rows.length + " تسجيل · " + leads.length + " مباشر · " + spins.length + " من العجلة",
+      tiles: [{ n: rows.length, l: "كل التسجيلات" }].concat(perPerson().map(function(s){ return { n: s.d + s.w, l: s.name }; })),
+      header: ["اسم البراند", "رقم الجوال", "موظف المبيعات", "المصدر", "الجائزة", "ملاحظات إضافية", "وقت التسجيل"],
+      rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[6], r[8]]; }),
+      ltrCols: [1, 6]
+    });
+  });
+
+  // ---------------- PIN (2019, shared with the other sheets) ----------------
+  $("pinForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (H.checkPin($("pinInput").value)){ $("pinError").textContent = ""; $("pinInput").value = ""; start(); }
+    else { $("pinError").textContent = "الرمز غير صحيح."; $("pinInput").select(); }
+  });
+
+  if (H.pinUnlocked()) start();
+  else { show("pin"); setTimeout(function(){ $("pinInput").focus(); }, 50); }
+})();
+</script>
+</body>
+</html>
