@@ -1186,7 +1186,7 @@
     '</svg>';
 
   function avatarHtml(person, name){
-    if (person && person.photo) return '<img src="' + escapeHtml(person.photo) + '" alt="">';
+    if (person && H.safePhoto(person.photo)) return '<img src="' + escapeHtml(H.safePhoto(person.photo)) + '" alt="">';
     var initial = (name || "?").trim().charAt(0) || "?";
     return '<span class="avatar-fallback">' + escapeHtml(initial) + "</span>";
   }

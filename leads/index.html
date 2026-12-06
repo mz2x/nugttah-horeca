@@ -487,7 +487,7 @@
 
   function avatar(p, cls){
     cls = cls || "";
-    if (p && p.photo) return '<img class="avatar ' + cls + '" src="' + esc(p.photo) + '" alt="">';
+    if (p && H.safePhoto(p.photo)) return '<img class="avatar ' + cls + '" src="' + esc(H.safePhoto(p.photo)) + '" alt="">';
     var name = (p && p.name) || "?";
     var idx = 0;
     for (var i = 0; i < name.length; i++) idx = (idx + name.charCodeAt(i)) % 4;

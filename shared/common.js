@@ -49,6 +49,9 @@
   })();
 
   // ---------------- Text helpers ----------------
+  // Photos come from a publicly writable collection: only accept inline raster data URLs.
+  function safePhoto(v){ return (typeof v === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : ""; }
+
   function escapeHtml(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -123,7 +126,7 @@
       if (!items.length){ box.hidden = true; box.innerHTML = ""; return; }
       box.innerHTML = items.map(function(it){
         var sub = it.sub ? '<span class="en">' + escapeHtml(it.sub) + "</span>" : "";
-        var img = it.photo ? '<img class="sugg-photo" alt="" src="' + escapeHtml(it.photo) + '">' : "";
+        var img = safePhoto(it.photo) ? '<img class="sugg-photo" alt="" src="' + escapeHtml(safePhoto(it.photo)) + '">' : "";
         return '<div class="brand-suggestion" data-value="' + escapeHtml(it.value) + '">' + img +
           '<span class="sugg-text"><span class="ar">' + escapeHtml(it.title) + "</span>" + sub + "</span></div>";
       }).join("");
@@ -436,7 +439,7 @@
 
   window.HORECA = {
     DEV: DEV, PREFIX: PREFIX, db: db, col: col, SHARED_BASE: SHARED_BASE,
-    escapeHtml: escapeHtml, normalizeArabic: normalizeArabic, toLatinDigits: toLatinDigits,
+    escapeHtml: escapeHtml, safePhoto: safePhoto, normalizeArabic: normalizeArabic, toLatinDigits: toLatinDigits,
     normalizePhone: normalizePhone, isMobile: isMobile, isBusinessPhone: isBusinessPhone,
     BRANDS: BRANDS, findBrandMatches: findBrandMatches, isRegisteredBrand: isRegisteredBrand,
     attachSuggest: attachSuggest, brandSuggestItems: brandSuggestItems,
