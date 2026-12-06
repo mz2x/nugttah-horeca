@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عجلة جوائز نقطة · معرض هوريكا</title>
+<link rel="icon" href="../shared/logo-navy.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-app-compat.min.js" integrity="sha384-5VOgTkPdYHHb9SLZYAL2tOkq4hD35odr/5sSt1mYSmLwkg15AHp6R63/LQyVEQwE" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-firestore-compat.min.js" integrity="sha384-mJ4QIyYzQ/D1Pd/zHwTF1Ty6SjO96zzmXz539W2CQUj4zrjHhE3edWi6WIy819ZP" crossorigin="anonymous"></script>
+<script src="../shared/brands.js"></script>
+<script src="../shared/common.js"></script>
+<style>
+  :root{
+    --bg: #0D425F;
+    --panel: rgba(255,255,255,0.06);
+    --panel-2: rgba(255,255,255,0.11);
+    --line: rgba(255,255,255,0.16);
+    --line-strong: rgba(255,255,255,0.30);
+    --ink: #FFFFFF;
+    --ink-muted: rgba(255,255,255,0.68);
+    --ink-faint: rgba(255,255,255,0.55);
+    --accent: #F8AE4E;
+    --accent-strong: #FBC57E;
+    --accent-ink: #0D425F;
+    --mint: #90DEC1;
+    --pink: #ECB1D1;
+    --error: #E9877A;
+    --font-display: "Cairo", "Tajawal", sans-serif;
+    --font-body: "Tajawal", "Cairo", sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3{ font-family: var(--font-display); font-weight: 800; text-wrap: balance; margin: 0; }
+
+  button{ font-family: inherit; }
+  input{ font-family: inherit; }
+
+  button:focus-visible, input:focus-visible, a:focus-visible{
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 3px;
+  }
+
+  #app{ position: relative; min-height: 100dvh; }
+
+  .screen{
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(20px, 4vw, 56px);
+  }
+
+  /* ---------- Logo (official Nugttah lockup from the brand book) ---------- */
+  .logo{ display: block; height: 58px; width: auto; margin: 0 auto; }
+  .logo.sm{ height: 46px; }
+
+  .dev-badge{
+    position: fixed; top: 10px; inset-inline-end: 10px; z-index: 40;
+    background: var(--pink); color: var(--accent-ink);
+    font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+  }
+
+  .status-dot{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.01em;
+  }
+  .status-dot::before{
+    content: "";
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ink-faint);
+    flex: none;
+  }
+  .status-dot[data-state="live"]{ color: var(--accent-strong); }
+  .status-dot[data-state="live"]::before{ background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .status-dot[data-state="error"]{ color: var(--error); }
+  .status-dot[data-state="error"]::before{ background: var(--error); }
+
+  /* ---------- Role picker ---------- */
+  .picker-card{
+    width: min(760px, 100%);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+  .picker-title{ font-size: clamp(1.9rem, 4vw, 2.6rem); }
+  .picker-sub{ color: var(--ink-muted); font-size: 1rem; max-width: 42ch; margin: 0 auto; }
+  .role-options{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    width: 100%;
+  }
+  .role-btn{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    text-align: start;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 20px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  }
+  .role-btn:hover{ border-color: var(--accent); transform: translateY(-2px); background: var(--panel-2); }
+  .role-btn .glyph{ display: inline-flex; color: var(--accent-strong); }
+  .role-btn .name{ font-weight: 800; font-size: 1.05rem; font-family: var(--font-display); }
+  .role-btn .hint{ color: var(--ink-muted); font-size: 0.85rem; }
+
+  /* ---------- iPad entry ---------- */
+  .entry-card{
+    width: min(520px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: clamp(28px, 5vw, 44px);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .entry-head{ display: flex; flex-direction: column; gap: 8px; text-align: center; }
+  .entry-title{ font-size: clamp(1.7rem, 4vw, 2.1rem); }
+  .entry-sub{ color: var(--ink-muted); font-size: 0.95rem; }
+  .entry-form{ display: flex; flex-direction: column; gap: 18px; }
+  .field{ display: flex; flex-direction: column; gap: 8px; }
+  .field label{ font-size: 0.85rem; color: var(--ink-muted); font-weight: 600; }
+  .field .field-hint{ font-size: 0.78rem; color: var(--ink-faint); margin-top: -4px; }
+  .brand-field{ position: relative; }
+  .sales-divider{ height: 1px; background: var(--line); margin: 2px 0; }
+  .brand-suggestions{
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    margin-top: 6px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 15;
+    box-shadow: 0 16px 32px rgba(0,0,0,0.35);
+  }
+  .brand-suggestion{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-suggestion:last-child{ border-bottom: none; }
+  .brand-suggestion:hover{ background: var(--panel-2); }
+  .brand-suggestion .sugg-text{ display: flex; flex-direction: column; gap: 2px; }
+  .brand-suggestion .ar{ font-weight: 700; }
+  .brand-suggestion .en{ font-size: 0.78rem; color: var(--ink-muted); }
+  .sugg-photo{ width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
+  .field input{
+    background: rgba(0,0,0,0.16);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 16px 16px;
+    color: var(--ink);
+    font-size: 1.1rem;
+    min-height: 56px;
+    text-align: start;
+  }
+  .field input::placeholder{ color: var(--ink-faint); }
+  .field-error{ min-height: 1.1em; color: var(--error); font-size: 0.85rem; }
+  .roll-btn{
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    font-family: var(--font-display);
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  .roll-btn:hover:not(:disabled){ filter: brightness(1.08); }
+  .roll-btn:active:not(:disabled){ transform: scale(0.98); }
+  .roll-btn:disabled{ opacity: 0.55; cursor: not-allowed; }
+  .entry-confirm{
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 18px 8px 4px;
+  }
+  .entry-confirm.show{ display: flex; }
+  .entry-confirm .big{ display: inline-flex; color: var(--accent-strong); }
+  .entry-confirm p{ margin: 0; color: var(--ink-muted); }
+  .entry-form.hide{ display: none; }
+
+  /* ---------- TV display ---------- */
+  .tv-stage{
+    width: 100%;
+    max-width: 1400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(18px, 3vw, 34px);
+  }
+  .tv-brand{ display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .tv-brand .tagline{ color: var(--ink-muted); font-size: clamp(0.9rem, 1.4vw, 1.05rem); }
+
+  .wheel-wrap{
+    position: relative;
+    width: clamp(340px, 46vw, 640px);
+    aspect-ratio: 1;
+  }
+  .wheel-pointer{
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 34px solid #FFFFFF;
+    filter: drop-shadow(0 4px 6px rgba(13,66,95,0.55));
+    z-index: 5;
+  }
+  .wheel-disc{
+    width: 100%;
+    height: 100%;
+    transform: rotate(0deg);
+    transition: transform 4.2s cubic-bezier(0.15, 0.65, 0.15, 1);
+    filter: drop-shadow(0 18px 40px rgba(0,0,0,0.45));
+  }
+  .wheel-disc svg{ width: 100%; height: 100%; display: block; }
+  .wedge-a{ fill: var(--mint); }
+  .wedge-b{ fill: var(--accent); }
+  .wedge-c{ fill: var(--pink); }
+  .wedge-outline{ stroke: #FFFFFF; stroke-width: 3; }
+  .wedge-label{
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
+    fill: var(--accent-ink);
+  }
+  .wheel-hub{ fill: var(--accent); stroke: #FFFFFF; stroke-width: 5; }
+  .wheel-hub-icon{ fill: none; stroke: var(--accent-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tv-caption{
+    font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+    color: var(--ink-muted);
+    text-align: center;
+    min-height: 1.4em;
+  }
+  .tv-caption strong{ color: var(--ink); font-weight: 800; }
+  .redo-btn{
+    position: absolute;
+    top: 50%;
+    right: clamp(-64px, -8vw, -48px);
+    transform: translateY(-50%);
+    width: 58px;
+    height: 58px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 6;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+  }
+  .redo-btn:hover:not(:disabled){ filter: brightness(1.08); }
+  .redo-btn:active:not(:disabled){ transform: translateY(-50%) scale(0.94); }
+  .redo-btn:disabled{ opacity: 0.3; cursor: not-allowed; }
+
+  .celebration-overlay{
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 20, 32, 0.88);
+    z-index: 20;
+    overflow: hidden;
+  }
+  .celebration-card{
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+  }
+  .celebration-eyebrow{
+    color: var(--accent-strong);
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: var(--font-display);
+  }
+  .celebration-title{ font-size: clamp(2.4rem, 6vw, 4.2rem); color: var(--ink); }
+  .celebration-prize{
+    font-size: clamp(1.3rem, 3vw, 1.9rem);
+    color: var(--accent-strong);
+    font-weight: 800;
+    font-family: var(--font-display);
+    max-width: 26ch;
+  }
+  .celebration-category{ color: var(--ink-muted); font-size: 1rem; }
+  .confetti-layer{ position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .confetti-piece{
+    position: absolute;
+    top: -12px;
+    width: 9px; height: 14px;
+    opacity: 0.95;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    0%{ transform: translateY(0) rotate(0deg); opacity: 1; }
+    100%{ transform: translateY(105vh) rotate(600deg); opacity: 0.4; }
+  }
+
+  /* ---------- Sheet / Admin ---------- */
+  .admin-wrap{
+    width: min(1100px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    align-items: stretch;
+  }
+  .admin-head{ display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .admin-title{ font-size: clamp(1.5rem, 3vw, 2rem); }
+  .admin-actions{ display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn-secondary{
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-family: var(--font-display);
+    cursor: pointer;
+  }
+  .btn-secondary:hover{ border-color: var(--accent); }
+  .btn-primary{
+    background: var(--accent); color: var(--accent-ink); border: none;
+    border-radius: 10px; padding: 10px 16px; font-weight: 800; font-family: var(--font-display); cursor: pointer;
+  }
+  .section-label{ color: var(--ink-muted); font-size: 0.85rem; font-weight: 700; margin-bottom: -10px; }
+  .stat-row{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .stat-tile{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-tile .num{ font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .stat-tile .lbl{ color: var(--ink-muted); font-size: 0.8rem; }
+  .stat-tile.person{ flex-direction: row; align-items: center; gap: 12px; }
+  .stat-tile.person img, .stat-tile.person .avatar-fallback{ width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+  .avatar-fallback{ display: inline-flex; align-items: center; justify-content: center; background: var(--mint); color: var(--accent-ink); font-weight: 800; font-family: var(--font-display); }
+  .table-wrap{
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: auto;
+    max-height: 52vh;
+    background: var(--panel);
+  }
+  table{ width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  thead th{
+    position: sticky; top: 0;
+    background: #164E6C;
+    text-align: start;
+    padding: 12px 16px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--line);
+  }
+  tbody td{ padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: start; }
+  tbody tr:last-child td{ border-bottom: none; }
+  td.num-col, th.num-col{ font-variant-numeric: tabular-nums; }
+  td.phone-col{ direction: ltr; text-align: end; font-variant-numeric: tabular-nums; }
+  td.action-col, th.action-col{ width: 1%; white-space: nowrap; text-align: end; }
+  .admin-empty{ padding: 40px 16px; text-align: center; color: var(--ink-muted); }
+  .row-delete{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-muted);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: var(--font-display);
+    cursor: pointer;
+  }
+  .row-delete:hover{ border-color: var(--error); color: var(--error); }
+  .row-delete.confirm{ background: var(--error); border-color: var(--error); color: #2A0D09; }
+
+  /* ---------- PIN gate ---------- */
+  .pin-card{
+    width: min(380px, 100%); text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: stretch;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 32px 28px;
+  }
+  .pin-card input{
+    background: rgba(0,0,0,0.16); border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 14px; color: var(--ink); font-size: 1.6rem; text-align: center; letter-spacing: 0.4em;
+  }
+
+  /* ---------- Offline / connecting ---------- */
+  .offline-card{
+    text-align: center;
+    max-width: 46ch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+  .offline-card .glyph{ display: inline-flex; color: var(--error); }
+  .offline-card p{ color: var(--ink-muted); margin: 0; }
+
+  /* ---------- Role reset control ---------- */
+  .role-reset{
+    position: fixed;
+    inset-inline-start: 16px;
+    bottom: 16px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--line);
+    color: var(--ink-faint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 30;
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+  }
+  .role-reset:hover{ opacity: 1; }
+  .role-reset-confirm{
+    position: fixed;
+    inset-inline-start: 16px;
+    bottom: 58px;
+    z-index: 31;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 16px;
+    width: 220px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .role-reset-confirm p{ margin: 0 0 12px; font-size: 0.88rem; color: var(--ink); }
+  .role-reset-actions{ display: flex; gap: 8px; justify-content: flex-end; }
+  .role-reset-actions button{
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-family: var(--font-body);
+    cursor: pointer;
+  }
+  #roleResetCancel{ background: transparent; border: 1px solid var(--line-strong); color: var(--ink-muted); }
+  #roleResetConfirmBtn{ background: var(--accent); border: none; color: var(--accent-ink); font-weight: 700; }
+
+  [hidden]{ display: none !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    .wheel-disc{ transition-duration: 0.6s; }
+    .confetti-piece{ animation-duration: 0.01s !important; opacity: 0 !important; }
+    .role-btn{ transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="dev-badge" id="devBadge" hidden>نسخة تجريبية (dev)</div>
+
+  <button id="roleReset" class="role-reset" type="button" aria-label="تغيير دور الجهاز" hidden>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/>
+      <line x1="4" y1="14" x2="20" y2="14"/><circle cx="16" cy="14" r="2"/>
+      <line x1="4" y1="21" x2="20" y2="21"/><circle cx="11" cy="21" r="2"/>
+    </svg>
+  </button>
+  <div id="roleResetConfirm" class="role-reset-confirm" hidden>
+    <p>تغيير دور هذا الجهاز؟</p>
+    <div class="role-reset-actions">
+      <button type="button" id="roleResetCancel">إلغاء</button>
+      <button type="button" id="roleResetConfirmBtn">تغيير الدور</button>
+    </div>
+  </div>
+
+  <section id="screen-picker" class="screen" hidden>
+    <div class="picker-card">
+      <img class="logo" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+      <h1 class="picker-title">بوث معرض هوريكا · عجلة الجوائز</h1>
+      <p class="picker-sub">اختر وش يشتغل عليه هذا الجهاز. كل جهاز يحفظ دوره لين تغيّره من هنا.</p>
+      <div class="role-options">
+        <button type="button" class="role-btn" id="pickIpad">
+          <span class="glyph">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="2.4"/><line x1="10" y1="19" x2="14" y2="19"/>
+            </svg>
+          </span>
+          <span class="name">آيباد · شاشة التسجيل</span>
+          <span class="hint">يسجل اسم البراند ورقم الجوال واسم موظف المبيعات ثم يضغط لف</span>
+        </button>
+        <button type="button" class="role-btn" id="pickTv">
+          <span class="glyph">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2.5" y="4" width="19" height="13" rx="1.6"/><line x1="8.5" y1="20.5" x2="15.5" y2="20.5"/><line x1="12" y1="17" x2="12" y2="20.5"/>
+            </svg>
+          </span>
+          <span class="name">تلفزيون · شاشة العرض</span>
+          <span class="hint">تعرض عجلة الجوائز الحيّة واحتفالية الفائز</span>
+        </button>
+        <button type="button" class="role-btn" id="pickAdmin">
+          <span class="glyph">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="1.6"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="3" y1="14.5" x2="21" y2="14.5"/><line x1="10" y1="4" x2="10" y2="20"/>
+            </svg>
+          </span>
+          <span class="name">شيت الفائزين</span>
+          <span class="hint">جدول حي بكل التسجيلات، تصدير CSV وExcel وPDF (برمز دخول)</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-ipad" class="screen" hidden>
+    <div class="entry-card">
+      <div class="entry-head">
+        <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+        <h2 class="entry-title">لف واربح</h2>
+        <p class="entry-sub">سجل بيانات البراند، ثم اضغط لف وتابعوا الشاشة الكبيرة.</p>
+      </div>
+
+      <form id="ipadForm" class="entry-form" autocomplete="off">
+        <div class="field brand-field">
+          <label for="brandNameInput">اسم البراند</label>
+          <input id="brandNameInput" type="text" placeholder="مثال: بن كوفي" autocomplete="off" maxlength="80">
+          <div class="brand-suggestions" id="brandSuggestions" hidden></div>
+        </div>
+        <div class="field">
+          <label for="phoneInput">رقم الجوال</label>
+          <input id="phoneInput" type="tel" inputmode="numeric" dir="ltr" placeholder="05XXXXXXXX أو 011XXXXXXX" autocomplete="off" maxlength="16">
+        </div>
+        <div class="sales-divider" aria-hidden="true"></div>
+        <div class="field brand-field">
+          <label for="salesInput">اسم موظف المبيعات</label>
+          <div class="field-hint">اللي جاب البراند للبوث، عشان ينحسب له الليد</div>
+          <input id="salesInput" type="text" placeholder="اكتب اسمك" autocomplete="off" maxlength="60">
+          <div class="brand-suggestions" id="salesSuggestions" hidden></div>
+        </div>
+        <div class="field-error" id="ipadError"></div>
+        <button type="submit" class="roll-btn" id="rollBtn">لف العجلة</button>
+      </form>
+
+      <div class="entry-confirm" id="ipadConfirm">
+        <span class="big">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l2.5 2.5 5.5-5.5"/>
+          </svg>
+        </span>
+        <h3>تم الإرسال!</h3>
+        <p>شاهدوا الشاشة الكبيرة، العجلة بدأت تلف الآن.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-tv" class="screen" hidden>
+    <div class="tv-stage">
+      <div class="tv-brand">
+        <img class="logo" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+        <span class="tagline">بوث معرض هوريكا</span>
+      </div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer" aria-hidden="true"></div>
+        <div class="wheel-disc" id="wheelDisc"></div>
+        <button type="button" class="redo-btn" id="redoBtn" disabled aria-label="إعادة اللف لنفس البراند" title="إعادة اللف لنفس البراند">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+            <path d="M3 21v-5h5"/>
+          </svg>
+        </button>
+      </div>
+      <p class="tv-caption" id="tvCaption"></p>
+      <div class="status-dot" id="tvStatus" data-state="connecting">جاري الاتصال</div>
+    </div>
+  </section>
+
+  <section id="screen-pin" class="screen" hidden>
+    <form class="pin-card" id="pinForm">
+      <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
+      <h2>شيت الفائزين</h2>
+      <p style="margin:0;color:var(--ink-muted)">فيه أرقام جوالات، اكتب رمز الدخول.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="رمز الدخول">
+      <div class="field-error" id="pinError"></div>
+      <button type="submit" class="roll-btn">دخول</button>
+    </form>
+  </section>
+
+  <section id="screen-admin" class="screen" hidden>
+    <div class="admin-wrap">
+      <div class="admin-head">
+        <h2 class="admin-title">شيت الفائزين</h2>
+        <div class="admin-actions">
+          <span class="status-dot" id="adminStatus" data-state="connecting">جاري الاتصال</span>
+          <button type="button" class="btn-secondary" id="downloadCsvBtn">CSV</button>
+          <button type="button" class="btn-secondary" id="downloadXlsxBtn">Excel</button>
+          <button type="button" class="btn-primary" id="downloadPdfBtn">PDF</button>
+        </div>
+      </div>
+      <div class="stat-row" id="adminStats"></div>
+      <div class="section-label">حسب موظف المبيعات</div>
+      <div class="stat-row" id="adminSalesStats"></div>
+      <div class="table-wrap">
+        <table id="adminTable">
+          <thead>
+            <tr>
+              <th>اسم البراند</th>
+              <th>رقم الجوال</th>
+              <th>موظف المبيعات</th>
+              <th>الجائزة</th>
+              <th class="num-col">وقت التسجيل</th>
+              <th class="action-col">حذف</th>
+            </tr>
+          </thead>
+          <tbody id="adminTbody"></tbody>
+        </table>
+        <div class="admin-empty" id="adminEmpty" hidden>ما فيه تسجيلات بعد. النتائج بتظهر هنا أول ما تبدأ العجلة تلف.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-offline" class="screen" hidden>
+    <div class="offline-card">
+      <span class="glyph">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.5 21.5 20h-19z"/><line x1="12" y1="9.5" x2="12" y2="14"/><circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <h2>التزامن غير متاح</h2>
+      <p>تأكد إن الجهاز متصل بالإنترنت، ثم أعد تحميل الصفحة.</p>
+    </div>
+  </section>
+
+  <div id="celebrationOverlay" class="celebration-overlay" hidden>
+    <div class="confetti-layer" id="confettiLayer"></div>
+    <div class="celebration-card">
+      <span class="celebration-eyebrow" id="celebrationEyebrow">مبروك!</span>
+      <h2 class="celebration-title" id="celebrationBrand"></h2>
+      <p class="celebration-prize" id="celebrationPrize"></p>
+      <p class="celebration-category" id="celebrationCategory"></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var H = window.HORECA;
+  var escapeHtml = H.escapeHtml;
+
+  // Same prizes and weights as the Time Out wheel.
+  // Order matters: the two "lose" slots sit at index 3 and 7, exactly opposite
+  // each other on the 8-slice wheel (4 slots = 180°) instead of side by side.
+  var PRIZES = [
+    { label: "خصم 5% على الاشتراك السنوي",  short: ["5% خصم", "سنوي"],   category: "باقة الولاء" },
+    { label: "خصم 10% على الاشتراك السنوي", short: ["10% خصم", "سنوي"],  category: "باقة الولاء" },
+    { label: "خصم 15% على الاشتراك السنوي", short: ["15% خصم", "سنوي"],  category: "باقة الولاء" },
+    { label: "حظ أوفر المرة الجاية",          short: ["حظ", "أوفر"],       category: "", lose: true },
+    { label: "شهر مجاني بدون عمولة",         short: ["شهر", "مجاني"],     category: "باقة الاستلام" },
+    { label: "شهرين مجاناً بدون عمولة",       short: ["شهرين", "مجاناً"],  category: "باقة الاستلام" },
+    { label: "3 أشهر مجاناً بدون عمولة",      short: ["3 أشهر", "مجاناً"], category: "باقة الاستلام" },
+    { label: "حظ أوفر المرة الجاية",          short: ["حظ", "أوفر"],       category: "", lose: true }
+  ];
+  var SEG_ANGLE = 360 / PRIZES.length;
+
+  // weights (sum to 100), aligned to PRIZES by index:
+  // [5%, 10%, 15%, lose, 1mo, 2mo, 3mo, lose]
+  var WEIGHTS_NEW = [35, 10, 5, 5, 25, 10, 5, 5];
+  var WEIGHTS_REGISTERED = [0, 0, 0, 25, 50, 20, 5, 0];
+
+  var ROLE_KEY = "nugttah_horeca_wheel_role";
+  var REVEAL_MS = 1400;
+  var CELEBRATION_MS = 5200;
+  var SEND_TIMEOUT_MS = 12000;
+
+  var db = H.db;
+  var spinsCol = H.col("spins");
+  var salesCol = H.col("sales");
+
+  if (H.DEV) $("devBadge").hidden = false;
+
+  function pickPrizeIndex(weights){
+    var r = Math.random() * 100;
+    var acc = 0;
+    for (var i = 0; i < weights.length; i++){
+      acc += weights[i];
+      if (r < acc) return i;
+    }
+    return weights.length - 1;
+  }
+
+  // ---------------- Sales team (shared with the leads site) ----------------
+  var salesPeople = [];
+  if (salesCol){
+    salesCol.orderBy("createdAt", "asc").onSnapshot(function(snap){
+      salesPeople = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", photo: x.photo || "" }; })
+        .filter(function(p){ return p.name; });
+      if (mounted.admin) renderAdminTable();
+    }, function(){});
+  }
+  function findSalesPerson(name){
+    var n = H.normalizeArabic(name);
+    for (var i = 0; i < salesPeople.length; i++){
+      var sp = salesPeople[i];
+      if (H.normalizeArabic(sp.name) === n || (sp.nameAr && H.normalizeArabic(sp.nameAr) === n)) return sp;
+    }
+    return null;
+  }
+  function salesSuggestItems(q){
+    var n = H.normalizeArabic(q);
+    return salesPeople.filter(function(p){
+      return !n || H.normalizeArabic(p.name).indexOf(n) !== -1 || H.normalizeArabic(p.nameAr).indexOf(n) !== -1;
+    }).slice(0, 12).map(function(p){ return { title: p.name, sub: p.nameAr, value: p.name, photo: p.photo }; });
+  }
+
+  function getStoredRole(){
+    try { return localStorage.getItem(ROLE_KEY); } catch (e){ return null; }
+  }
+  function storeRole(role){
+    try { localStorage.setItem(ROLE_KEY, role); } catch (e){}
+  }
+  function clearRole(){
+    try { localStorage.removeItem(ROLE_KEY); } catch (e){}
+  }
+  function currentRole(){
+    var params = new URLSearchParams(location.search);
+    var q = params.get("role");
+    if (q === "admin" || q === "ipad" || q === "tv") return q;
+    return getStoredRole();
+  }
+
+  function $(id){ return document.getElementById(id); }
+
+  var SCREENS = ["picker", "ipad", "tv", "pin", "admin", "offline"];
+  function showScreen(name){
+    SCREENS.forEach(function(s){
+      var node = $("screen-" + s);
+      if (node) node.hidden = (s !== name);
+    });
+    $("roleReset").hidden = (name === "picker");
+    $("roleResetConfirm").hidden = true;
+  }
+
+  function setStatus(el, state, text){
+    if (!el) return;
+    el.setAttribute("data-state", state);
+    el.textContent = text;
+  }
+
+  // ---------------- Router ----------------
+  var mounted = { ipad: false, tv: false, admin: false };
+
+  function render(){
+    var role = currentRole();
+    if (!role){ showScreen("picker"); return; }
+    if (!db){ showScreen("offline"); return; }
+    if (role === "ipad"){ showScreen("ipad"); mountIpad(); return; }
+    if (role === "tv"){ showScreen("tv"); mountTv(); return; }
+    if (role === "admin"){
+      if (!H.pinUnlocked()){ showScreen("pin"); $("pinInput").focus(); return; }
+      showScreen("admin"); mountAdmin(); return;
+    }
+    showScreen("picker");
+  }
+
+  $("pickIpad").addEventListener("click", function(){ storeRole("ipad"); render(); });
+  $("pickTv").addEventListener("click", function(){ storeRole("tv"); render(); });
+  $("pickAdmin").addEventListener("click", function(){ storeRole("admin"); render(); });
+
+  $("pinForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (H.checkPin($("pinInput").value)){ $("pinError").textContent = ""; render(); }
+    else { $("pinError").textContent = "الرمز غير صحيح."; $("pinInput").select(); }
+  });
+
+  $("roleReset").addEventListener("click", function(){
+    $("roleResetConfirm").hidden = !$("roleResetConfirm").hidden;
+  });
+  $("roleResetCancel").addEventListener("click", function(){
+    $("roleResetConfirm").hidden = true;
+  });
+  $("roleResetConfirmBtn").addEventListener("click", function(){
+    clearRole();
+    $("roleResetConfirm").hidden = true;
+    render();
+  });
+
+  // ---------------- iPad view ----------------
+  function mountIpad(){
+    if (mounted.ipad) return;
+    mounted.ipad = true;
+
+    var form = $("ipadForm");
+    var brandInput = $("brandNameInput");
+    var phoneInput = $("phoneInput");
+    var salesInput = $("salesInput");
+    var errorEl = $("ipadError");
+    var rollBtn = $("rollBtn");
+    var confirmEl = $("ipadConfirm");
+    var submitting = false;
+
+    var brandSuggest = H.attachSuggest(brandInput, $("brandSuggestions"), H.brandSuggestItems, function(){ phoneInput.focus(); });
+    var salesSuggest = H.attachSuggest(salesInput, $("salesSuggestions"), salesSuggestItems, null);
+    salesInput.addEventListener("focus", function(){
+      if (!salesInput.value && salesPeople.length){ salesInput.dispatchEvent(new Event("input")); }
+    });
+
+    function resetButton(){
+      rollBtn.textContent = "لف العجلة";
+      rollBtn.disabled = false;
+      submitting = false;
+    }
+
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      if (submitting) return;
+
+      var brandName = brandInput.value.trim();
+      var phoneDigits = H.normalizePhone(phoneInput.value);
+      var salesName = salesInput.value.trim();
+
+      if (brandName.length < 2){
+        errorEl.textContent = "اكتب اسم البراند.";
+        brandInput.focus();
+        return;
+      }
+      if (!H.isBusinessPhone(phoneDigits)){
+        errorEl.textContent = "الرقم لازم يكون 10 أرقام: جوال يبدأ بـ 05 أو ثابت يبدأ بـ 01.";
+        phoneInput.focus();
+        return;
+      }
+      if (salesName.length < 2){
+        errorEl.textContent = "اكتب اسم موظف المبيعات عشان ينحسب له الليد.";
+        salesInput.focus();
+        return;
+      }
+
+      errorEl.textContent = "";
+      brandSuggest.close();
+      salesSuggest.close();
+      submitting = true;
+      rollBtn.disabled = true;
+      rollBtn.textContent = "جاري اللف…";
+
+      var registered = H.isRegisteredBrand(brandName);
+      var weights = registered ? WEIGHTS_REGISTERED : WEIGHTS_NEW;
+      var prizeIndex = pickPrizeIndex(weights);
+      var prize = PRIZES[prizeIndex];
+      var person = findSalesPerson(salesName);
+
+      var done = false;
+      var timer = setTimeout(function(){
+        if (done) return;
+        done = true;
+        errorEl.textContent = "الاتصال بطيء. انتظر الشاشة الكبيرة قبل ما تعيد المحاولة.";
+        resetButton();
+      }, SEND_TIMEOUT_MS);
+
+      spinsCol.add({
+        brandName: brandName,
+        phone: phoneDigits,
+        salesName: person ? person.name : salesName,
+        salesId: person ? person.id : "",
+        prizeIndex: prizeIndex,
+        prizeLabel: prize.label,
+        category: prize.category,
+        registered: registered,
+        spinVersion: 1,
+        createdAt: Date.now()
+      }).then(function(){
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        form.classList.add("hide");
+        confirmEl.classList.add("show");
+        setTimeout(function(){
+          form.classList.remove("hide");
+          confirmEl.classList.remove("show");
+          brandInput.value = "";
+          phoneInput.value = "";
+          salesInput.value = "";
+          resetButton();
+          brandInput.focus();
+        }, 3200);
+      }).catch(function(){
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        errorEl.textContent = "ما قدرنا نرسل. تأكد من الاتصال وحاول مرة ثانية.";
+        resetButton();
+      });
+    });
+  }
+
+  // ---------------- TV view ----------------
+  var wheelDiscEl = null;
+  var currentRotation = 0;
+  var tvQueue = [];
+  var tvPlaying = false;
+  var tvSeeded = false;
+  var tvSeenVersions = {};
+  var lastSpin = null;
+  var WEDGE_CLASSES = ["wedge-a", "wedge-b", "wedge-c"];
+
+  function polarToXY(angleDeg, r, cx, cy){
+    var rad = angleDeg * Math.PI / 180;
+    return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
+  }
+
+  function buildWheelSvg(){
+    var cx = 200, cy = 200, R = 190, labelR = 126;
+    var parts = [];
+    PRIZES.forEach(function(p, i){
+      var startA = i * SEG_ANGLE, endA = (i + 1) * SEG_ANGLE;
+      var p1 = polarToXY(startA, R, cx, cy);
+      var p2 = polarToXY(endA, R, cx, cy);
+      var wedgeClass = WEDGE_CLASSES[i % 3];
+      parts.push(
+        '<path class="' + wedgeClass + ' wedge-outline" d="M ' + cx + ' ' + cy +
+        ' L ' + p1.x.toFixed(2) + ' ' + p1.y.toFixed(2) +
+        ' A ' + R + ' ' + R + ' 0 0 1 ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2) + ' Z"/>'
+      );
+
+      var mid = startA + SEG_ANGLE / 2;
+      var lp = polarToXY(mid, labelR, cx, cy);
+      // Labels are oriented radially, matching the wedge dividers.
+      var rot = mid;
+      parts.push(
+        '<text class="wedge-label" text-anchor="middle" transform="rotate(' + rot + ' ' + lp.x.toFixed(2) + ' ' + lp.y.toFixed(2) + ')">' +
+        '<tspan x="' + lp.x.toFixed(2) + '" y="' + lp.y.toFixed(2) + '" dy="-6">' + escapeHtml(p.short[0]) + '</tspan>' +
+        '<tspan x="' + lp.x.toFixed(2) + '" y="' + lp.y.toFixed(2) + '" dy="19">' + escapeHtml(p.short[1]) + '</tspan>' +
+        '</text>'
+      );
+    });
+    parts.push('<circle class="wheel-hub" cx="' + cx + '" cy="' + cy + '" r="46"/>');
+    parts.push(
+      '<g class="wheel-hub-icon">' +
+      '<rect x="' + (cx - 15) + '" y="' + (cy - 8) + '" width="30" height="20" rx="2"/>' +
+      '<line x1="' + (cx - 15) + '" y1="' + (cy + 2) + '" x2="' + (cx + 15) + '" y2="' + (cy + 2) + '"/>' +
+      '<line x1="' + cx + '" y1="' + (cy - 8) + '" x2="' + cx + '" y2="' + (cy + 12) + '"/>' +
+      '<path d="M' + cx + ' ' + (cy - 8) + ' c-3-7 -12-6 -8 0" />' +
+      '<path d="M' + cx + ' ' + (cy - 8) + ' c3-7 12-6 8 0" />' +
+      '</g>'
+    );
+
+    wheelDiscEl.innerHTML = '<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">' + parts.join("") + '</svg>';
+  }
+
+  function spinTo(prizeIndex){
+    var centerAngle = prizeIndex * SEG_ANGLE + SEG_ANGLE / 2;
+    var safeHalf = Math.max(SEG_ANGLE / 2 - 5, 4);
+    var jitter = Math.random() * (safeHalf * 2) - safeHalf;
+    var desiredFinalMod = ((360 - centerAngle + jitter) % 360 + 360) % 360;
+    var currentMod = ((currentRotation % 360) + 360) % 360;
+    var diff = desiredFinalMod - currentMod;
+    if (diff < 0) diff += 360;
+    var extraSpins = 5;
+    currentRotation += diff + extraSpins * 360;
+    wheelDiscEl.style.transform = "rotate(" + currentRotation + "deg)";
+  }
+
+  function spawnConfetti(){
+    var layer = $("confettiLayer");
+    layer.innerHTML = "";
+    var colors = ["#F8AE4E", "#90DEC1", "#ECB1D1", "#FFFFFF"];
+    var count = 70;
+    for (var i = 0; i < count; i++){
+      var piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = (Math.random() * 100) + "%";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (2.6 + Math.random() * 1.8) + "s";
+      piece.style.animationDelay = (Math.random() * 0.6) + "s";
+      piece.style.transform = "rotate(" + (Math.random() * 360) + "deg)";
+      layer.appendChild(piece);
+    }
+  }
+
+  function showBrandReveal(brandName){
+    $("tvCaption").innerHTML = "العجلة تلف الآن لـ <strong>" + escapeHtml(brandName) + "</strong>…";
+  }
+
+  function showCelebration(item){
+    var isLose = !!(PRIZES[item.prizeIndex] && PRIZES[item.prizeIndex].lose);
+    $("celebrationBrand").textContent = item.brandName;
+    if (isLose){
+      $("celebrationEyebrow").textContent = "حظ أوفر!";
+      $("celebrationPrize").textContent = "ما فيه جائزة هالمرة. جرب في زيارتك الجاية!";
+      $("celebrationCategory").hidden = true;
+    } else {
+      $("celebrationEyebrow").textContent = "مبروك!";
+      $("celebrationPrize").textContent = item.prizeLabel;
+      $("celebrationCategory").textContent = item.category;
+      $("celebrationCategory").hidden = false;
+      spawnConfetti();
+    }
+    $("celebrationOverlay").hidden = false;
+  }
+
+  function hideCelebration(){
+    $("celebrationOverlay").hidden = true;
+    $("tvCaption").textContent = "";
+  }
+
+  function playSpin(item){
+    return new Promise(function(resolve){
+      showBrandReveal(item.brandName);
+      setTimeout(function(){
+        spinTo(item.prizeIndex);
+        var finished = false;
+        var finish = function(){
+          if (finished) return;
+          finished = true;
+          wheelDiscEl.removeEventListener("transitionend", onEnd);
+          showCelebration(item);
+          setTimeout(function(){
+            hideCelebration();
+            resolve();
+          }, CELEBRATION_MS);
+        };
+        var onEnd = function(e){ if (e.propertyName === "transform") finish(); };
+        wheelDiscEl.addEventListener("transitionend", onEnd);
+        // Fallback if the tab was in the background and transitionend never fired.
+        setTimeout(finish, 5200);
+      }, REVEAL_MS);
+    });
+  }
+
+  function updateRedoButtonState(){
+    var btn = $("redoBtn");
+    if (!btn) return;
+    btn.disabled = !lastSpin || tvPlaying || !db;
+  }
+
+  function processTvQueue(){
+    if (tvPlaying || tvQueue.length === 0) return;
+    tvPlaying = true;
+    updateRedoButtonState();
+    var item = tvQueue.shift();
+    playSpin(item).then(function(){
+      tvPlaying = false;
+      updateRedoButtonState();
+      processTvQueue();
+    });
+  }
+
+  function docToSpinItem(doc){
+    var data = doc.data() || {};
+    return {
+      id: doc.id,
+      brandName: data.brandName || "",
+      phone: data.phone || "",
+      salesName: data.salesName || "",
+      prizeIndex: typeof data.prizeIndex === "number" ? data.prizeIndex : 0,
+      prizeLabel: data.prizeLabel || "",
+      category: data.category || "",
+      registered: !!data.registered,
+      spinVersion: data.spinVersion || 1,
+      createdAt: data.createdAt || 0
+    };
+  }
+
+  function subscribeTv(){
+    spinsCol.orderBy("createdAt", "desc").limit(25).onSnapshot(
+      function(snap){
+        setStatus($("tvStatus"), "live", "متصل");
+        if (snap.docs.length){
+          lastSpin = docToSpinItem(snap.docs[0]);
+        }
+        updateRedoButtonState();
+
+        // First server snapshot: remember everything that already happened, play nothing.
+        if (!tvSeeded){
+          snap.docs.forEach(function(d){
+            var data = d.data() || {};
+            tvSeenVersions[d.id] = data.spinVersion || 1;
+          });
+          if (!snap.metadata.fromCache) tvSeeded = true;
+          return;
+        }
+
+        var toQueue = [];
+        snap.docChanges().forEach(function(c){
+          if (c.type === "removed") return;
+          var item = docToSpinItem(c.doc);
+          if (tvSeenVersions[item.id] === item.spinVersion) return;
+          tvSeenVersions[item.id] = item.spinVersion;
+          toQueue.push(item);
+        });
+        if (!toQueue.length) return;
+        toQueue.sort(function(a, b){ return a.createdAt - b.createdAt; });
+        tvQueue = tvQueue.concat(toQueue);
+        processTvQueue();
+      },
+      function(){
+        setStatus($("tvStatus"), "error", "إعادة الاتصال");
+      }
+    );
+  }
+
+  function mountTv(){
+    if (mounted.tv) return;
+    mounted.tv = true;
+    wheelDiscEl = $("wheelDisc");
+    buildWheelSvg();
+    setStatus($("tvStatus"), "connecting", "جاري الاتصال");
+    subscribeTv();
+
+    $("redoBtn").addEventListener("click", function(){
+      if (!lastSpin || tvPlaying || !db) return;
+      var weights = lastSpin.registered ? WEIGHTS_REGISTERED : WEIGHTS_NEW;
+      var idx = pickPrizeIndex(weights);
+      var prize = PRIZES[idx];
+      var nextVersion = (tvSeenVersions[lastSpin.id] || lastSpin.spinVersion || 1) + 1;
+      spinsCol.doc(lastSpin.id).update({
+        prizeIndex: idx,
+        prizeLabel: prize.label,
+        category: prize.category,
+        spinVersion: nextVersion,
+        createdAt: Date.now()
+      }).catch(function(){
+        setStatus($("tvStatus"), "error", "ما قدرنا نعيد اللف. حاول ثانية");
+      });
+    });
+  }
+
+  // ---------------- Sheet / Admin view ----------------
+  var adminRows = [];
+  var pendingDeleteId = null;
+  var pendingDeleteTimer = null;
+
+  var TRASH_ICON =
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M4 7h16"/><path d="M9 7V4.5c0-.6.4-1 1-1h4c.6 0 1 .4 1 1V7"/><path d="M6 7l1 13c0 .6.4 1 1 1h8c.6 0 1-.4 1-1l1-13"/>' +
+    '</svg>';
+
+  function avatarHtml(person, name){
+    if (person && person.photo) return '<img src="' + escapeHtml(person.photo) + '" alt="">';
+    var initial = (name || "?").trim().charAt(0) || "?";
+    return '<span class="avatar-fallback">' + escapeHtml(initial) + "</span>";
+  }
+
+  // Counts per sales person (names matched loosely so spelling variants group together).
+  function salesCounts(rows){
+    var map = {}, order = [];
+    rows.forEach(function(r){
+      var name = (r.salesName || "").trim() || "بدون اسم";
+      var key = H.normalizeArabic(name);
+      if (!map[key]){ map[key] = { name: name, count: 0 }; order.push(key); }
+      map[key].count++;
+    });
+    return order.map(function(k){ return map[k]; }).sort(function(a, b){ return b.count - a.count; });
+  }
+
+  function renderAdminTable(){
+    var tbody = $("adminTbody");
+    var empty = $("adminEmpty");
+    if (!adminRows.length){
+      tbody.innerHTML = "";
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+      tbody.innerHTML = adminRows.map(function(r){
+        var t = H.fmtShort(r.createdAt);
+        var isConfirming = (pendingDeleteId === r.id);
+        var idAttr = escapeHtml(r.id);
+        var deleteBtn = '<button type="button" class="row-delete' + (isConfirming ? ' confirm' : '') +
+          '" data-id="' + idAttr + '">' + TRASH_ICON + '<span>' + (isConfirming ? "تأكيد؟" : "حذف") + '</span></button>';
+        return "<tr><td>" + escapeHtml(r.brandName) + "</td><td class=\"phone-col\">" + escapeHtml(r.phone) + "</td><td>" +
+          escapeHtml(r.salesName || "—") + "</td><td>" +
+          escapeHtml(r.prizeLabel) + "</td><td class=\"num-col\">" + escapeHtml(t) + "</td><td class=\"action-col\">" + deleteBtn + "</td></tr>";
+      }).join("");
+    }
+
+    var counts = {};
+    var uniquePrizes = [];
+    PRIZES.forEach(function(p){
+      if (counts[p.label] === undefined){
+        counts[p.label] = 0;
+        uniquePrizes.push(p);
+      }
+    });
+    adminRows.forEach(function(r){ if (counts[r.prizeLabel] != null) counts[r.prizeLabel]++; });
+    var tiles = ['<div class="stat-tile"><span class="num">' + adminRows.length + '</span><span class="lbl">إجمالي التسجيلات</span></div>'];
+    uniquePrizes.forEach(function(p){
+      tiles.push('<div class="stat-tile"><span class="num">' + counts[p.label] + '</span><span class="lbl">' + escapeHtml(p.short.join(" ")) + '</span></div>');
+    });
+    $("adminStats").innerHTML = tiles.join("");
+
+    var sc = salesCounts(adminRows);
+    $("adminSalesStats").innerHTML = sc.length ? sc.map(function(s){
+      var person = findSalesPerson(s.name);
+      return '<div class="stat-tile person">' + avatarHtml(person, s.name) +
+        '<div style="display:flex;flex-direction:column"><span class="num">' + s.count + '</span><span class="lbl">' + escapeHtml(s.name) + '</span></div></div>';
+    }).join("") : '<div class="stat-tile"><span class="lbl">ما فيه تسجيلات بعد</span></div>';
+  }
+
+  function exportRows(){
+    return adminRows.slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
+      return [r.brandName, r.phone, r.salesName || "", r.prizeLabel, r.category || "", r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
+    });
+  }
+  var EXPORT_HEADER = ["اسم البراند", "رقم الجوال", "موظف المبيعات", "الجائزة", "الفئة", "مسجل في نقطة", "وقت التسجيل"];
+
+  function mountAdmin(){
+    if (mounted.admin) return;
+    mounted.admin = true;
+    setStatus($("adminStatus"), "connecting", "جاري الاتصال");
+
+    spinsCol.orderBy("createdAt", "desc").limit(2000).onSnapshot(
+      function(snap){
+        setStatus($("adminStatus"), "live", "متصل");
+        adminRows = snap.docs.map(function(doc){
+          var data = doc.data() || {};
+          return {
+            id: doc.id,
+            brandName: data.brandName || "",
+            phone: data.phone || "",
+            salesName: data.salesName || "",
+            prizeLabel: data.prizeLabel || "",
+            category: data.category || "",
+            registered: !!data.registered,
+            createdAt: data.createdAt || 0
+          };
+        });
+        renderAdminTable();
+      },
+      function(){
+        setStatus($("adminStatus"), "error", "إعادة الاتصال");
+      }
+    );
+
+    $("downloadCsvBtn").addEventListener("click", function(){
+      H.download("nugttah-horeca-wheel_" + H.stamp() + ".csv", H.toCsv(EXPORT_HEADER, exportRows()));
+    });
+    $("downloadXlsxBtn").addEventListener("click", function(){
+      var sc = salesCounts(adminRows);
+      H.download("nugttah-horeca-wheel_" + H.stamp() + ".xlsx", H.toXlsx([
+        { name: "الفائزين", header: EXPORT_HEADER, rows: exportRows(), widths: [26, 16, 20, 30, 16, 14, 20] },
+        { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "عدد الليدز"], rows: sc.map(function(s){ return [s.name, s.count]; }), widths: [26, 14] }
+      ]));
+    });
+    $("downloadPdfBtn").addEventListener("click", function(){
+      var sc = salesCounts(adminRows);
+      var tiles = [{ n: adminRows.length, l: "إجمالي التسجيلات" }].concat(sc.map(function(s){ return { n: s.count, l: s.name }; }));
+      H.printReport({
+        title: "شيت الفائزين · عجلة نقطة",
+        subtitle: "بوث معرض هوريكا · " + adminRows.length + " تسجيل",
+        tiles: tiles,
+        header: ["اسم البراند", "رقم الجوال", "موظف المبيعات", "الجائزة", "مسجل في نقطة", "وقت التسجيل"],
+        rows: exportRows().map(function(r){ return [r[0], r[1], r[2], r[3], r[5], r[6]]; }),
+        ltrCols: [1, 5]
+      });
+    });
+
+    $("adminTbody").addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest(".row-delete") : null;
+      if (!btn) return;
+      var id = btn.getAttribute("data-id");
+
+      if (pendingDeleteId === id){
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteId = null;
+        spinsCol.doc(id).delete().catch(function(){
+          setStatus($("adminStatus"), "error", "ما قدرنا نحذف. حاول ثانية");
+        });
+        renderAdminTable();
+      } else {
+        pendingDeleteId = id;
+        renderAdminTable();
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteTimer = setTimeout(function(){
+          pendingDeleteId = null;
+          renderAdminTable();
+        }, 3000);
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
