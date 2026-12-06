@@ -652,7 +652,7 @@
     }).join("");
     var gp = generalProfile();
     if (gp) html += '<button type="button" class="person-card" data-id="' + esc(gp.id) + '">' + avatar(gp) +
-      '<span class="name">' + esc(gp.name) + '</span><span class="admin-names">بدون اسم ولا رمز</span></button>';
+      '<span class="name">' + esc(gp.name) + "</span></button>";
     html += '<button type="button" class="person-card add-card" id="addPersonBtn"><span class="plus">' +
       '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
       '</span><span class="name">أضف اسمك</span></button>';
