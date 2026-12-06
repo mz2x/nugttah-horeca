@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0D425F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>ليدز نقطة · معرض هوريكا</title>
+<title>عملاء نقطة · معرض هوريكا</title>
 <link rel="icon" href="../shared/logo-navy.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap">
@@ -284,7 +284,7 @@
 <main id="screen-team" class="wrap" hidden>
   <header class="hero">
     <img class="logo" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
-    <h1>ليدز معرض هوريكا</h1>
+    <h1>عملاء معرض هوريكا</h1>
     <p>اختر اسمك، وسجّل كل براند تكلمت معه عشان ينحسب لك.</p>
   </header>
   <div class="team-grid" id="teamGrid"></div>
@@ -314,7 +314,7 @@
 
   <div class="layout-2">
     <form class="card form" id="leadForm" autocomplete="off">
-      <h3>ليد جديد</h3>
+      <h3>عميل جديد</h3>
       <div class="field">
         <label for="brandInput">اسم الكوفي أو البراند</label>
         <input id="brandInput" type="text" placeholder="ابدأ اكتب، مثل: كيكسترز" maxlength="80" autocomplete="off">
@@ -334,7 +334,7 @@
       </div>
       <div class="dup-warn" id="dupWarn" hidden></div>
       <div class="form-error" id="formError"></div>
-      <button type="submit" class="btn-main" id="addBtn">أضف الليد</button>
+      <button type="submit" class="btn-main" id="addBtn">أضف العميل</button>
     </form>
 
     <section class="card">
@@ -362,7 +362,7 @@
 <main id="screen-pin" class="wrap" hidden>
   <form class="card pin-card" id="pinForm">
     <img class="logo" src="../shared/logo-white.svg" alt="نقطة NUGTTAH" style="margin-bottom:0">
-    <h2>شيت الليدز</h2>
+    <h2>شيت العملاء</h2>
     <p style="margin:0;color:var(--ink-muted)">فيه أرقام جوالات، اكتب رمز الدخول.</p>
     <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="رمز الدخول">
     <div class="form-error" id="pinError"></div>
@@ -381,7 +381,7 @@
     <img src="../shared/logo-white.svg" alt="نقطة" style="height:30px">
   </div>
   <div class="sheet-head">
-    <h2>شيت الليدز · معرض هوريكا</h2>
+    <h2>شيت العملاء · معرض هوريكا</h2>
     <div class="actions">
       <button type="button" class="btn-ghost" id="csvBtn">CSV</button>
       <button type="button" class="btn-ghost" id="xlsxBtn">Excel</button>
@@ -410,7 +410,7 @@
       </tr></thead>
       <tbody id="sheetBody"></tbody>
     </table>
-    <div class="empty" id="sheetEmpty" hidden>ما فيه ليدز بهذا الفلتر.</div>
+    <div class="empty" id="sheetEmpty" hidden>ما فيه عملاء بهذا الفلتر.</div>
   </div>
 
   <section class="card team-admin">
@@ -541,7 +541,7 @@
     for (var i = 0; i < name.length; i++) idx = (idx + name.charCodeAt(i)) % 4;
     return '<span class="avatar fallback bg-' + idx + " " + cls + '">' + esc(name.trim().charAt(0) || "?") + "</span>";
   }
-  function leadsWord(n){ return n === 1 ? "ليد واحد" : n === 2 ? "ليدين" : (n + " ليد"); }
+  function leadsWord(n){ return n === 1 ? "عميل واحد" : n === 2 ? "عميلين" : (n >= 3 && n <= 10) ? (n + " عملاء") : (n + " عميل"); }
 
   // ---------------- Router ----------------
   var current = { screen: "", personId: "" };
@@ -565,7 +565,7 @@
       if (!loaded.people){ show("person"); return; }
       if (!personById(id)){ location.hash = "#/"; return; }
       current.personId = id;
-      try { localStorage.setItem(ME_KEY, id); } catch (e){}
+      try { if (personById(id).role === "general") localStorage.removeItem(ME_KEY); else localStorage.setItem(ME_KEY, id); } catch (e){}
       if (!isUnlocked(personById(id))){ if (current.screen !== "lock" || lockFor !== id || lockSetting !== !personById(id).pwHash) showLock(personById(id)); return; }
       show("person"); renderPerson(); return;
     }
@@ -585,7 +585,9 @@
   }
 
   // ---------------- Team ----------------
-  function salesTeam(){ return people.filter(function(p){ return p.role !== "admin"; }); }
+  function salesTeam(){ return people.filter(function(p){ return p.role !== "admin" && p.role !== "general"; }); }
+  // Shared "عام" profile for marketing: no name of their own and no password.
+  function generalProfile(){ for (var i = 0; i < people.length; i++) if (people[i].role === "general") return people[i]; return null; }
   function admins(){ return people.filter(function(p){ return p.role === "admin"; }); }
 
   function renderTeam(){
@@ -596,6 +598,10 @@
     html += '<button type="button" class="person-card add-card" id="addPersonBtn"><span class="plus">' +
       '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
       '</span><span class="name">أضف اسمك</span></button>';
+    var gp = generalProfile();
+    if (gp) html = html.replace('<button type="button" class="person-card add-card"', '<button type="button" class="person-card" data-id="' + esc(gp.id) + '">' + avatar(gp) +
+      '<span class="name">' + esc(gp.name) + '</span><span class="admin-names">للماركتنق · بدون اسم ولا رمز</span></button>' +
+      '<button type="button" class="person-card add-card"');
     var ad = admins();
     html += '<button type="button" class="person-card admin-card" id="adminCardBtn"><span class="admin-faces">' +
       (ad.length ? ad.map(function(p){ return avatar(p, "md"); }).join("") :
@@ -671,7 +677,7 @@
   function saveAuth(m){ try { localStorage.setItem(AUTH_KEY, JSON.stringify(m)); } catch (e){} }
   function remember(id, hash){ var m = authMap(); m[id] = hash; saveAuth(m); }
   function forget(id){ var m = authMap(); delete m[id]; saveAuth(m); }
-  function isUnlocked(p){ return !!(p && p.pwHash && authMap()[p.id] === p.pwHash); }
+  function isUnlocked(p){ return !!(p && (p.role === "general" || (p.pwHash && authMap()[p.id] === p.pwHash))); }
 
   // PBKDF2 so a copied hash is slow to guess. The hash is readable by anyone (open rules),
   // so this only protects people who reuse a password; the gate itself is UI privacy.
@@ -756,6 +762,10 @@
     if (!p) return;
     $("meAvatar").innerHTML = avatar(p, "md");
     $("meName").textContent = p.name;
+    var isGeneral = p.role === "general";
+    $("editMeBtn").hidden = isGeneral;
+    $("mePhotoBtn").disabled = isGeneral;
+    $("mePhotoBtn").querySelector(".cam").hidden = isGeneral;
     var mine = rowsOf(p.id);
     var nWheel = mine.filter(function(r){ return r.source === "wheel"; }).length;
     $("meCount").textContent = leadsWord(mine.length) + (nWheel ? " · منها " + nWheel + " من العجلة" : "");
@@ -769,7 +779,7 @@
         (r.notes ? '<span class="n">' + esc(r.notes) + "</span>" : "") +
         '<span class="meta"><span>' + src + " · " + esc(H.fmtShort(r.createdAt)) +
         (r.pending ? ' · <span class="pending">بانتظار الإرسال</span>' : "") + "</span>" + del + "</span></div>";
-    }).join("") : '<p class="empty">ما سجلت ليدز للحين. أول براند تكلمه، سجله هنا.</p>';
+    }).join("") : '<p class="empty">ما سجلت عملاء للحين. أول براند تكلمه، سجله هنا.</p>';
   }
 
   $("myLeads").addEventListener("click", function(e){
@@ -871,7 +881,7 @@
       var who = dup.salesName || "شخص";
       var same = dup.phone === phone ? "هذا الرقم" : "هذا البراند";
       $("dupWarn").innerHTML = "<strong>" + same + " مسجل من قبل</strong> باسم " + esc(who) +
-        " (" + esc(dup.brandName) + ", " + esc(dup.source === "wheel" ? "العجلة" : "مباشر") + "). لو متأكد إنه ليد جديد، اضغط أضف مرة ثانية.";
+        " (" + esc(dup.brandName) + ", " + esc(dup.source === "wheel" ? "العجلة" : "مباشر") + "). لو متأكد إنه عميل جديد، اضغط أضف مرة ثانية.";
       $("dupWarn").hidden = false;
       dupConfirmed = key;
       return;
@@ -884,7 +894,7 @@
       createdAt: Date.now()
     };
     // Optimistic: the write is queued locally (and kept across reloads) even if the Wi-Fi drops.
-    leadsCol.doc().set(data).catch(function(){ toast("ما انحفظ الليد. حاول ثانية.", true); });
+    leadsCol.doc().set(data).catch(function(){ toast("ما انحفظ العميل. حاول ثانية.", true); });
     brandInput.value = ""; phoneInput.value = ""; notesInput.value = "";
     $("regTag").hidden = true; $("dupWarn").hidden = true; dupConfirmed = "";
     toast(navigator.onLine ? "تمت الإضافة · " + brand : "انحفظ على جوالك، وبيترسل أول ما يرجع النت");
@@ -927,14 +937,14 @@
     if (sel.value !== prev) sel.value = "all";
 
     var all = allRows();
-    var tiles = ['<div class="stat-tile total clickable"><div><div class="num">' + all.length + '</div><div class="lbl">كل الليدز · ' +
+    var tiles = ['<div class="stat-tile total clickable"><div><div class="num">' + all.length + '</div><div class="lbl">كل العملاء · ' +
       leads.length + " مباشر · " + spins.length + " العجلة</div></div></div>"];
     people.map(function(p){
       var rs = rowsOf(p.id);
       return { p: p, n: rs.length, w: rs.filter(function(r){ return r.source === "wheel"; }).length };
-    }).filter(function(s){ return s.p.role !== "admin" || s.n > 0; })
+    }).filter(function(s){ return (s.p.role !== "admin" && s.p.role !== "general") || s.n > 0; })
       .sort(function(a, b){ return b.n - a.n; }).forEach(function(s){
-      tiles.push('<div class="stat-tile clickable' + (sel.value === s.p.id ? " active" : "") + '" data-id="' + esc(s.p.id) + '" title="اعرض ليدز ' + esc(s.p.name) + '">' +
+      tiles.push('<div class="stat-tile clickable' + (sel.value === s.p.id ? " active" : "") + '" data-id="' + esc(s.p.id) + '" title="اعرض عملاء ' + esc(s.p.name) + '">' +
         avatar(s.p, "sm") + '<div><div class="num">' + s.n + '</div><div class="lbl">' +
         esc(s.p.name) + (s.w ? " · " + s.w + " عجلة" : "") + "</div></div></div>");
     });
@@ -955,6 +965,7 @@
 
     $("teamAdmin").innerHTML = people.length ? people.map(function(p){
       var n = rowsOf(p.id).length;
+      if (p.role === "general") return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + " · " + leadsWord(n) + '</span><span class="muted">مشترك، بدون رمز</span></div>';
       var reset = p.role === "admin" ? "" : p.pwHash
         ? '<button type="button" class="row-delete' + (teamReset === p.id ? " confirm" : "") + '" data-act="reset" data-id="' + esc(p.id) + '">' +
           (teamReset === p.id ? "تأكيد الريست؟" : "ريست كلمة المرور") + "</button>"
@@ -1037,7 +1048,7 @@
   $("csvBtn").addEventListener("click", function(){ H.download(fileBase() + ".csv", H.toCsv(HEADER, exportRows())); });
   $("xlsxBtn").addEventListener("click", function(){
     H.download(fileBase() + ".xlsx", H.toXlsx([
-      { name: "الليدز", header: HEADER, rows: exportRows(), widths: [26, 16, 20, 10, 28, 44, 12, 20] },
+      { name: "العملاء", header: HEADER, rows: exportRows(), widths: [26, 16, 20, 10, 28, 44, 12, 20] },
       { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "مباشر", "العجلة", "المجموع"],
         rows: summaryRows().map(function(s){ return [s.name, s.d, s.w, s.d + s.w]; }), widths: [26, 10, 10, 10] }
     ]));
@@ -1046,9 +1057,9 @@
     var rows = exportRows(), sum = summaryRows();
     var nWheel = rows.filter(function(r){ return r[3] === "العجلة"; }).length;
     H.printReport({
-      title: "ليدز معرض هوريكا",
-      subtitle: rows.length + " ليد · " + (rows.length - nWheel) + " مباشر · " + nWheel + " من العجلة",
-      tiles: [{ n: rows.length, l: "كل الليدز" }].concat(sum.map(function(s){ return { n: s.d + s.w, l: s.name }; })),
+      title: "عملاء معرض هوريكا",
+      subtitle: leadsWord(rows.length) + " · " + (rows.length - nWheel) + " مباشر · " + nWheel + " من العجلة",
+      tiles: [{ n: rows.length, l: "كل العملاء" }].concat(sum.map(function(s){ return { n: s.d + s.w, l: s.name }; })),
       header: ["اسم البراند", "رقم الجوال", "موظف المبيعات", "المصدر", "الجائزة", "ملاحظات إضافية", "وقت التسجيل"],
       rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[5], r[7]]; }),
       ltrCols: [1, 6]

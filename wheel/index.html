@@ -581,9 +581,9 @@
         </div>
         <div class="sales-divider" aria-hidden="true"></div>
         <div class="field brand-field">
-          <label for="salesInput">اسم موظف المبيعات</label>
-          <div class="field-hint">اللي جاب البراند للبوث، عشان ينحسب له الليد</div>
-          <input id="salesInput" type="text" placeholder="اكتب اسمك" autocomplete="off" maxlength="60">
+          <label for="salesInput">اسم موظف المبيعات (اختياري)</label>
+          <div class="field-hint">اللي جاب البراند للبوث، عشان ينحسب له العميل. تقدر تخليه فاضي.</div>
+          <input id="salesInput" type="text" placeholder="اكتب اسمك، أو خلّه فاضي" autocomplete="off" maxlength="60">
           <div class="brand-suggestions" id="salesSuggestions" hidden></div>
         </div>
         <div class="field-error" id="ipadError"></div>
@@ -755,13 +755,14 @@
   var salesPeople = [];
   if (salesCol){
     salesCol.orderBy("createdAt", "asc").onSnapshot(function(snap){
-      salesPeople = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", photo: x.photo || "" }; })
-        .filter(function(p){ return p.name; });
+      salesPeople = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales", photo: x.photo || "" }; })
+        .filter(function(p){ return p.name && p.role !== "general"; });
       if (mounted.admin) renderAdminTable();
     }, function(){});
   }
   function findSalesPerson(name){
     var n = H.normalizeArabic(name);
+    if (!n) return null;
     for (var i = 0; i < salesPeople.length; i++){
       var sp = salesPeople[i];
       if (H.normalizeArabic(sp.name) === n || (sp.nameAr && H.normalizeArabic(sp.nameAr) === n)) return sp;
@@ -903,11 +904,6 @@
       if (!H.isBusinessPhone(phoneDigits)){
         errorEl.textContent = "الرقم لازم يكون 10 أرقام: جوال يبدأ بـ 05 أو ثابت يبدأ بـ 01.";
         phoneInput.focus();
-        return;
-      }
-      if (salesName.length < 2){
-        errorEl.textContent = "اكتب اسم موظف المبيعات عشان ينحسب له الليد.";
-        salesInput.focus();
         return;
       }
 
@@ -1313,7 +1309,7 @@
       var sc = salesCounts(adminRows);
       H.download("nugttah-horeca-wheel_" + H.stamp() + ".xlsx", H.toXlsx([
         { name: "الفائزين", header: EXPORT_HEADER, rows: exportRows(), widths: [26, 16, 20, 30, 16, 14, 20] },
-        { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "عدد الليدز"], rows: sc.map(function(s){ return [s.name, s.count]; }), widths: [26, 14] }
+        { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "عدد العملاء"], rows: sc.map(function(s){ return [s.name, s.count]; }), widths: [26, 14] }
       ]));
     });
     $("downloadPdfBtn").addEventListener("click", function(){
