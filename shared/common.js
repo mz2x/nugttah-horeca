@@ -198,6 +198,8 @@
   function toCsv(header, rows){
     function v(x){
       var s = String(x == null ? "" : x);
+      // Text typed by anyone (brand, notes) must not run as a spreadsheet formula.
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
       return s;
     }
