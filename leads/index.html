@@ -270,7 +270,60 @@
   .team-admin h3{ margin-bottom: 12px; }
   .team-row{ display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .team-row:last-child{ border-bottom: none; }
-  .team-row .grow{ flex: 1; font-weight: 700; }
+  .team-row .grow{ flex: 1; font-weight: 700; display: flex; flex-direction: column; min-width: 0; }
+  .team-row .grow small{ font-weight: 500; color: var(--ink-muted); font-size: 0.8rem; }
+
+  /* ---------- Phones ---------- */
+  .row-actions{ display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 640px){
+    .team-grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .person-card{ padding: 14px 6px 12px; gap: 8px; border-radius: 16px; }
+    .person-card .avatar{ width: 62px; height: 62px; font-size: 1.5rem; border-width: 2px; }
+    .person-card .name{ font-size: 0.8rem; line-height: 1.35; overflow-wrap: break-word; }
+    .person-card .admin-names{ font-size: 0.72rem; }
+    .admin-faces .avatar{ width: 50px; height: 50px; }
+    .admin-faces .avatar + .avatar{ margin-inline-start: -16px; }
+    .add-card{ min-height: 0; }
+    .add-card .plus{ width: 52px; height: 52px; }
+    .hero{ padding: 18px 12px 16px; margin-bottom: 14px; }
+    .logo{ height: 44px; margin-bottom: 10px; }
+
+    .modal{ align-items: flex-start; overflow-y: auto; padding: 12px; }
+    .modal .card{ margin: 4px auto 24px; }
+    .modal-actions .btn-ghost, .modal-actions .btn-main{ flex: 1; }
+
+    .stat-row{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat-tile{ padding: 10px; gap: 8px; }
+    .stat-tile.total{ grid-column: 1 / -1; }
+    .stat-tile .avatar.sm{ width: 36px; height: 36px; }
+    .stat-tile:not(.total){ flex-direction: column; align-items: flex-start; }
+    .stat-tile > div{ min-width: 0; max-width: 100%; }
+    .stat-tile .lbl{ overflow-wrap: break-word; font-size: 0.76rem; line-height: 1.35; }
+    .filters{ flex-direction: row; }
+    .filters .field{ min-width: 0; }
+
+    /* Sheet table becomes one card per customer */
+    .table-wrap{ max-height: none; overflow: visible; border: none; background: transparent; border-radius: 0; }
+    .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td{ display: block; width: 100%; }
+    .table-wrap thead{ display: none; }
+    .table-wrap tr{ background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .table-wrap td{ border: none !important; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; text-align: start; }
+    .table-wrap td::before{ content: attr(data-label); color: var(--ink-faint); font-size: 0.78rem; flex: none; padding-top: 2px; }
+    .table-wrap td.brand{ font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; padding-bottom: 6px; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap td.brand .src{ font-family: var(--font-body); font-size: 0.72rem; }
+    .table-wrap td.brand::before, .table-wrap td.act::before{ content: none; }
+    .table-wrap td.phone{ direction: rtl; }
+    .table-wrap td.phone span{ direction: ltr; unicode-bidi: isolate; }
+    .table-wrap td.notes{ max-width: none; }
+    .table-wrap td.act{ justify-content: flex-end; padding-top: 6px; }
+    .table-wrap td.act:empty, .table-wrap td.notes:empty{ display: none; }
+
+    .team-row{ flex-wrap: wrap; row-gap: 6px; }
+    .team-row .grow{ flex: 1 1 calc(100% - 60px); }
+    .team-row .row-actions{ margin-inline-start: 56px; }
+    .lead-item{ grid-template-columns: 1fr; }
+    .lead-item .p{ justify-self: start; }
+  }
 
   @media (prefers-reduced-motion: reduce){
     .person-card, .toast{ transition: none; }
@@ -326,7 +379,7 @@
       </div>
       <div class="field">
         <label for="phoneInput">رقم جوال البراند</label>
-        <input id="phoneInput" type="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX أو 011XXXXXXX" maxlength="18" autocomplete="off">
+        <input id="phoneInput" type="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX / 011XXXXXXX" maxlength="18" autocomplete="off">
       </div>
       <div class="field">
         <label for="notesInput">ملاحظات إضافية</label>
@@ -585,7 +638,8 @@
   }
 
   // ---------------- Team ----------------
-  function salesTeam(){ return people.filter(function(p){ return p.role !== "admin" && p.role !== "general"; }); }
+  // Everyone with a personal page (sales and admins); the shared "عام" profile is shown on its own.
+  function salesTeam(){ return people.filter(function(p){ return p.role !== "general"; }); }
   // Shared "عام" profile for marketing: no name of their own and no password.
   var GENERAL_ID = "general";
   function isGeneral(p){ return !!(p && p.id === GENERAL_ID && p.role === "general"); }
@@ -599,7 +653,7 @@
     }).join("");
     var gp = generalProfile();
     if (gp) html += '<button type="button" class="person-card" data-id="' + esc(gp.id) + '">' + avatar(gp) +
-      '<span class="name">' + esc(gp.name) + '</span><span class="admin-names">للماركتنق · بدون اسم ولا رمز</span></button>';
+      '<span class="name">' + esc(gp.name) + '</span><span class="admin-names">بدون اسم ولا رمز</span></button>';
     html += '<button type="button" class="person-card add-card" id="addPersonBtn"><span class="plus">' +
       '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
       '</span><span class="name">أضف اسمك</span></button>';
@@ -607,7 +661,7 @@
     html += '<button type="button" class="person-card admin-card" id="adminCardBtn"><span class="admin-faces">' +
       (ad.length ? ad.map(function(p){ return avatar(p, "md"); }).join("") :
         '<span class="avatar fallback md bg-1">★</span>') +
-      '</span><span class="name">الإدارة</span><span class="admin-names">' +
+      '</span><span class="name" dir="ltr">Admin</span><span class="admin-names">' +
       esc(ad.map(function(p){ return p.name.split(" ")[0]; }).join(" · ") || "قادة الفريق") + "</span></button>";
     if (!loaded.people) html = '<p class="empty">جاري التحميل…</p>';
     $("teamGrid").innerHTML = html;
@@ -741,7 +795,7 @@
         });
       }).catch(function(x){
         btn.disabled = false;
-        err.textContent = x && x.message === "taken" ? "فيه كلمة مرور انحطت على هذا الاسم. اكتبها، أو اطلب من الإدارة تسوي لها ريست."
+        err.textContent = x && x.message === "taken" ? "فيه كلمة مرور انحطت على هذا الاسم. اكتبها، أو اطلب من الـAdmin يسوي لها ريست."
           : "ما انحفظت. تأكد من النت وحاول ثانية.";
       });
       return;
@@ -749,7 +803,7 @@
     btn.disabled = true;
     hashPassword(pass, p.pwSalt).then(function(hash){
       btn.disabled = false;
-      if (hash !== p.pwHash){ err.textContent = "كلمة المرور غلط. نسيتها؟ اطلب من الإدارة ريست."; $("lockPass").select(); return; }
+      if (hash !== p.pwHash){ err.textContent = "كلمة المرور غلط. نسيتها؟ اطلب من الـAdmin ريست."; $("lockPass").select(); return; }
       remember(p.id, hash);
       route();
     });
@@ -943,7 +997,7 @@
     people.map(function(p){
       var rs = rowsOf(p.id);
       return { p: p, n: rs.length, w: rs.filter(function(r){ return r.source === "wheel"; }).length };
-    }).filter(function(s){ return (s.p.role !== "admin" && s.p.role !== "general") || s.n > 0; })
+    }).filter(function(s){ return s.p.role !== "general" || s.n > 0; })
       .sort(function(a, b){ return b.n - a.n; }).forEach(function(s){
       tiles.push('<div class="stat-tile clickable' + (sel.value === s.p.id ? " active" : "") + '" data-id="' + esc(s.p.id) + '" title="اعرض عملاء ' + esc(s.p.name) + '">' +
         avatar(s.p, "sm") + '<div><div class="num">' + s.n + '</div><div class="lbl">' +
@@ -957,23 +1011,23 @@
       var del = r.source === "direct"
         ? '<button type="button" class="row-delete' + (sheetDel === r.id ? " confirm" : "") + '" data-id="' + esc(r.id) + '">' + (sheetDel === r.id ? "تأكيد؟" : "حذف") + "</button>"
         : "";
-      return "<tr><td>" + esc(r.brandName) + (r.registered ? ' <span class="src direct" title="مسجل في نقطة">مسجل</span>' : "") +
-        '</td><td class="phone">' + esc(r.phone) + "</td><td>" + esc(displayName(r)) + "</td><td>" +
-        (r.source === "wheel" ? '<span class="src wheel">العجلة</span>' : '<span class="src direct">مباشر</span>') + "</td><td>" +
-        esc(r.prizeLabel || "—") + '</td><td class="notes">' + esc(r.notes) + '</td><td class="time">' + esc(H.fmtShort(r.createdAt)) +
-        "</td><td>" + del + "</td></tr>";
+      return '<tr><td class="brand">' + esc(r.brandName) + (r.registered ? ' <span class="src direct" title="مسجل في نقطة">مسجل</span>' : "") +
+        '</td><td class="phone" data-label="الجوال"><span>' + esc(r.phone) + '</span></td><td data-label="الموظف">' + esc(displayName(r)) + '</td><td data-label="المصدر">' +
+        (r.source === "wheel" ? '<span class="src wheel">العجلة</span>' : '<span class="src direct">مباشر</span>') + '</td><td data-label="الجائزة">' +
+        esc(r.prizeLabel || "—") + '</td><td class="notes" data-label="ملاحظات">' + esc(r.notes) + '</td><td class="time" data-label="الوقت">' + esc(H.fmtShort(r.createdAt)) +
+        '</td><td class="act">' + del + "</td></tr>";
     }).join("");
 
     $("teamAdmin").innerHTML = people.length ? people.map(function(p){
       var n = rowsOf(p.id).length;
-      if (p.role === "general") return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + " · " + leadsWord(n) + '</span><span class="muted">مشترك، بدون رمز</span></div>';
-      var reset = p.role === "admin" ? "" : p.pwHash
+      if (p.role === "general") return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + '<small>' + leadsWord(n) + '</small></span><span class="muted">مشترك، بدون رمز</span></div>';
+      var reset = p.pwHash
         ? '<button type="button" class="row-delete' + (teamReset === p.id ? " confirm" : "") + '" data-act="reset" data-id="' + esc(p.id) + '">' +
           (teamReset === p.id ? "تأكيد الريست؟" : "ريست كلمة المرور") + "</button>"
         : '<span class="muted">ما حط كلمة مرور</span>';
-      return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + " · " + leadsWord(n) + "</span>" + reset +
+      return '<div class="team-row">' + avatar(p, "sm") + '<span class="grow">' + esc(p.name) + '<small>' + leadsWord(n) + '</small></span><span class="row-actions">' + reset +
         '<button type="button" class="row-delete' + (teamDel === p.id ? " confirm" : "") + '" data-act="delete" data-id="' + esc(p.id) + '">' +
-        (teamDel === p.id ? "تأكيد حذف الاسم؟" : "حذف الاسم") + "</button></div>";
+        (teamDel === p.id ? "تأكيد حذف الاسم؟" : "حذف الاسم") + "</button></span></div>";
     }).join("") : '<p class="empty">ما فيه أسماء.</p>';
   }
   $("fPerson").addEventListener("change", renderSheet);
