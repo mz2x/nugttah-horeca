@@ -234,7 +234,6 @@
     .entry-form.hide{ display: none; }
     /* Staff name sits next to the service choice; notes and the button close the form. */
     .entry-form .sales-divider{ display: none; }
-    .entry-form .field.brand-field.wide:has(#salesInput), .entry-form .field.wide:has(.choice-row){ grid-column: auto; }
     #notesInput{ min-height: 80px; }
     .entry-form .field:has(#notesInput){ order: 10; }
     #ipadError{ order: 11; }
@@ -689,12 +688,6 @@
           <label for="notesInput">ملاحظات إضافية</label>
           <textarea id="notesInput" maxlength="600" placeholder="مثلًا: ايش يهمه، الخطوة التالية للمتابعة…"></textarea>
         </div>
-        <div class="sales-divider wide" aria-hidden="true"></div>
-        <div class="field brand-field wide">
-          <label for="salesInput">اسم الموظف (اختياري)</label>
-          <input id="salesInput" type="text" placeholder="اكتب اسمك، أو خلّه فاضي" autocomplete="off" maxlength="60">
-          <div class="brand-suggestions" id="salesSuggestions" hidden></div>
-        </div>
         <div class="field-error wide" id="ipadError"></div>
         <button type="submit" class="roll-btn wide" id="rollBtn">لف العجلة</button>
       </form>
@@ -1024,7 +1017,6 @@
     var form = $("ipadForm");
     var brandInput = $("brandNameInput");
     var phoneInput = $("phoneInput");
-    var salesInput = $("salesInput");
     var contactInput = $("contactInput");
     var branchesInput = $("branchesInput");
     var notesInput = $("notesInput");
@@ -1039,10 +1031,6 @@
     var submitting = false;
 
     var brandSuggest = H.attachSuggest(brandInput, $("brandSuggestions"), H.brandSuggestItems, function(){ contactInput.focus(); });
-    var salesSuggest = H.attachSuggest(salesInput, $("salesSuggestions"), salesSuggestItems, null);
-    salesInput.addEventListener("focus", function(){
-      if (!salesInput.value && salesPeople.length){ salesInput.dispatchEvent(new Event("input")); }
-    });
 
     function resetButton(){
       rollBtn.textContent = "لف العجلة";
@@ -1056,7 +1044,7 @@
 
       var brandName = brandInput.value.trim();
       var phoneDigits = H.normalizePhone(phoneInput.value);
-      var salesName = salesInput.value.trim();
+      var salesName = "";  // staff name field removed from the iPad (Mazen, 7 Dec)
       var contactName = contactInput.value.trim().replace(/\s+/g, " ");
       var branches = H.toLatinDigits(branchesInput.value).replace(/\D/g, "");
       var services = pickedServices();
@@ -1080,7 +1068,6 @@
 
       errorEl.textContent = "";
       brandSuggest.close();
-      salesSuggest.close();
       submitting = true;
       rollBtn.disabled = true;
       rollBtn.textContent = "جاري اللف…";
@@ -1124,7 +1111,6 @@
           confirmEl.classList.remove("show");
           brandInput.value = "";
           phoneInput.value = "";
-          salesInput.value = "";
           contactInput.value = "";
           branchesInput.value = "";
           notesInput.value = "";
