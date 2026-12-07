@@ -214,6 +214,47 @@
   .entry-confirm .big{ display: inline-flex; color: var(--accent-strong); }
   .entry-confirm p{ margin: 0; color: var(--ink-muted); }
   .entry-form.hide{ display: none; }
+  .req{ color: var(--accent-strong); }
+  .field .field-label{ font-size: 0.85rem; color: var(--ink-muted); font-weight: 600; }
+  .field textarea{
+    background: rgba(0,0,0,0.16); border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 14px 16px; color: var(--ink); font-size: 1.05rem; font-family: inherit; min-height: 96px; resize: vertical;
+  }
+  .field textarea::placeholder{ color: var(--ink-faint); }
+  .choice-row{ display: flex; gap: 10px; }
+  .choice{
+    flex: 1; min-height: 56px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(0,0,0,0.16);
+    color: var(--ink); font-size: 1.1rem; font-weight: 800; font-family: var(--font-display); cursor: pointer;
+  }
+  .choice[aria-pressed="true"]{ background: var(--mint); border-color: var(--mint); color: var(--accent-ink); }
+  @media (min-width: 700px){
+    .entry-card.wide-form{ width: min(780px, 100%); }
+    .entry-form{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+    .entry-form .wide{ grid-column: 1 / -1; }
+    .entry-form.hide{ display: none; }
+    /* Staff name sits next to the service choice; notes and the button close the form. */
+    .entry-form .sales-divider{ display: none; }
+    .entry-form .field.brand-field.wide:has(#salesInput), .entry-form .field.wide:has(.choice-row){ grid-column: auto; }
+    #notesInput{ min-height: 80px; }
+    .entry-form .field:has(#notesInput){ order: 10; }
+    #ipadError{ order: 11; }
+    #rollBtn{ order: 12; }
+  }
+  /* iPad in landscape (short screen): keep the whole form above the fold. */
+  @media (min-width: 700px) and (max-height: 860px){
+    #screen-ipad{ padding: 14px; }
+    .entry-card.wide-form{ padding: 20px 28px; gap: 12px; }
+    .entry-card.wide-form .entry-head{ flex-direction: row; align-items: center; justify-content: center; gap: 14px; }
+    .entry-card.wide-form .logo.sm{ height: 34px; margin: 0; }
+    .entry-card.wide-form .entry-title{ font-size: 1.5rem; }
+    .entry-card.wide-form .entry-sub{ display: none; }
+    .entry-form{ gap: 10px 16px; }
+    .entry-form .field{ gap: 5px; }
+    .entry-form .field input, .entry-form .choice{ min-height: 48px; padding-top: 10px; padding-bottom: 10px; }
+    #notesInput{ min-height: 64px; }
+    .entry-form .field-hint{ margin-top: -2px; }
+    #rollBtn{ padding: 14px; }
+  }
 
   /* ---------- TV display ---------- */
   .tv-stage{
@@ -248,7 +289,7 @@
     width: 100%;
     height: 100%;
     transform: rotate(0deg);
-    transition: transform 4.2s cubic-bezier(0.15, 0.65, 0.15, 1);
+    transition: transform 5s cubic-bezier(0.2, 0.55, 0.15, 1);
     filter: drop-shadow(0 18px 40px rgba(0,0,0,0.45));
   }
   .wheel-disc svg{ width: 100%; height: 100%; display: block; }
@@ -611,7 +652,7 @@
   </section>
 
   <section id="screen-ipad" class="screen" hidden>
-    <div class="entry-card">
+    <div class="entry-card wide-form">
       <div class="entry-head">
         <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
         <h2 class="entry-title">لف واربح</h2>
@@ -620,22 +661,42 @@
 
       <form id="ipadForm" class="entry-form" autocomplete="off">
         <div class="field brand-field">
-          <label for="brandNameInput">اسم البراند</label>
+          <label for="brandNameInput">اسم العلامة التجارية <span class="req">*</span></label>
           <input id="brandNameInput" type="text" placeholder="مثال: بن كوفي" autocomplete="off" maxlength="80">
           <div class="brand-suggestions" id="brandSuggestions" hidden></div>
         </div>
         <div class="field">
-          <label for="phoneInput">رقم الجوال</label>
+          <label for="contactInput">اسم المسؤول ومسماه الوظيفي <span class="req">*</span></label>
+          <input id="contactInput" type="text" placeholder="مثال: فهد العتيبي، مدير التشغيل" autocomplete="off" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="phoneInput">رقم التواصل <span class="req">*</span></label>
           <input id="phoneInput" type="tel" inputmode="numeric" dir="ltr" placeholder="05XXXXXXXX / 011XXXXXXX" autocomplete="off" maxlength="16">
         </div>
-        <div class="sales-divider" aria-hidden="true"></div>
-        <div class="field brand-field">
+        <div class="field">
+          <label for="branchesInput">عدد الفروع (إن وجد)</label>
+          <input id="branchesInput" type="text" inputmode="numeric" dir="ltr" placeholder="مثال: 3" autocomplete="off" maxlength="4">
+        </div>
+        <div class="field wide">
+          <span class="field-label" id="serviceLabel">الخدمة التي يهتم بها</span>
+          <div class="choice-row" role="group" aria-labelledby="serviceLabel">
+            <button type="button" class="choice" data-service="Pickup" aria-pressed="false">Pickup</button>
+            <button type="button" class="choice" data-service="Loyalty" aria-pressed="false">Loyalty</button>
+          </div>
+          <div class="field-hint">تقدر تختار الثنتين (Both).</div>
+        </div>
+        <div class="field wide">
+          <label for="notesInput">ملاحظات إضافية</label>
+          <textarea id="notesInput" maxlength="600" placeholder="مثلًا: ايش يهمه، الخطوة التالية للمتابعة…"></textarea>
+        </div>
+        <div class="sales-divider wide" aria-hidden="true"></div>
+        <div class="field brand-field wide">
           <label for="salesInput">اسم الموظف (اختياري)</label>
           <input id="salesInput" type="text" placeholder="اكتب اسمك، أو خلّه فاضي" autocomplete="off" maxlength="60">
           <div class="brand-suggestions" id="salesSuggestions" hidden></div>
         </div>
-        <div class="field-error" id="ipadError"></div>
-        <button type="submit" class="roll-btn" id="rollBtn">لف العجلة</button>
+        <div class="field-error wide" id="ipadError"></div>
+        <button type="submit" class="roll-btn wide" id="rollBtn">لف العجلة</button>
       </form>
 
       <div class="entry-confirm" id="ipadConfirm">
@@ -727,7 +788,10 @@
           <thead>
             <tr>
               <th>اسم البراند</th>
+              <th>المسؤول</th>
               <th>رقم الجوال</th>
+              <th>الفروع</th>
+              <th>الخدمة</th>
               <th>الموظف</th>
               <th>المصدر</th>
               <th>الجائزة</th>
@@ -811,8 +875,8 @@
 
   // weights (sum to 100), aligned to PRIZES by index:
   // [5%, 10%, 15%, lose, 1mo, 2mo, 3mo, lose]
-  var WEIGHTS_NEW = [35, 10, 5, 5, 25, 10, 5, 5];
-  var WEIGHTS_REGISTERED = [0, 0, 0, 25, 50, 20, 5, 0];
+  // Odds per prize, same order as PRIZES (Abdullah, 7 Dec 2026): one table for every brand.
+  var WEIGHTS = [35, 10, 5, 5, 25, 10, 5, 5];
 
   var ROLE_KEY = "nugttah_horeca_wheel_role";
   var REVEAL_MS = 1400;
@@ -961,12 +1025,20 @@
     var brandInput = $("brandNameInput");
     var phoneInput = $("phoneInput");
     var salesInput = $("salesInput");
+    var contactInput = $("contactInput");
+    var branchesInput = $("branchesInput");
+    var notesInput = $("notesInput");
+    var choiceBtns = Array.prototype.slice.call(form.querySelectorAll(".choice"));
+    choiceBtns.forEach(function(b){
+      b.addEventListener("click", function(){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+    });
+    function pickedServices(){ return choiceBtns.filter(function(b){ return b.getAttribute("aria-pressed") === "true"; }).map(function(b){ return b.getAttribute("data-service"); }); }
     var errorEl = $("ipadError");
     var rollBtn = $("rollBtn");
     var confirmEl = $("ipadConfirm");
     var submitting = false;
 
-    var brandSuggest = H.attachSuggest(brandInput, $("brandSuggestions"), H.brandSuggestItems, function(){ phoneInput.focus(); });
+    var brandSuggest = H.attachSuggest(brandInput, $("brandSuggestions"), H.brandSuggestItems, function(){ contactInput.focus(); });
     var salesSuggest = H.attachSuggest(salesInput, $("salesSuggestions"), salesSuggestItems, null);
     salesInput.addEventListener("focus", function(){
       if (!salesInput.value && salesPeople.length){ salesInput.dispatchEvent(new Event("input")); }
@@ -985,10 +1057,19 @@
       var brandName = brandInput.value.trim();
       var phoneDigits = H.normalizePhone(phoneInput.value);
       var salesName = salesInput.value.trim();
+      var contactName = contactInput.value.trim().replace(/\s+/g, " ");
+      var branches = H.toLatinDigits(branchesInput.value).replace(/\D/g, "");
+      var services = pickedServices();
+      var notes = notesInput.value.trim();
 
       if (brandName.length < 2){
-        errorEl.textContent = "اكتب اسم البراند.";
+        errorEl.textContent = "اكتب اسم العلامة التجارية.";
         brandInput.focus();
+        return;
+      }
+      if (contactName.length < 2){
+        errorEl.textContent = "اكتب اسم المسؤول ومسماه الوظيفي.";
+        contactInput.focus();
         return;
       }
       if (!H.isBusinessPhone(phoneDigits)){
@@ -1005,8 +1086,7 @@
       rollBtn.textContent = "جاري اللف…";
 
       var registered = H.isRegisteredBrand(brandName);
-      var weights = registered ? WEIGHTS_REGISTERED : WEIGHTS_NEW;
-      var prizeIndex = pickPrizeIndex(weights);
+      var prizeIndex = pickPrizeIndex(WEIGHTS);
       var prize = PRIZES[prizeIndex];
       var person = findSalesPerson(salesName);
 
@@ -1020,7 +1100,11 @@
 
       spinsCol.add({
         brandName: brandName,
+        contactName: contactName,
         phone: phoneDigits,
+        branches: branches,
+        services: services,
+        notes: notes,
         salesName: person ? person.name : salesName,
         salesId: person ? person.id : "",
         prizeIndex: prizeIndex,
@@ -1041,6 +1125,10 @@
           brandInput.value = "";
           phoneInput.value = "";
           salesInput.value = "";
+          contactInput.value = "";
+          branchesInput.value = "";
+          notesInput.value = "";
+          choiceBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
           resetButton();
           brandInput.focus();
         }, 3200);
@@ -1116,7 +1204,7 @@
     var currentMod = ((currentRotation % 360) + 360) % 360;
     var diff = desiredFinalMod - currentMod;
     if (diff < 0) diff += 360;
-    var extraSpins = 5;
+    var extraSpins = 4;
     currentRotation += diff + extraSpins * 360;
     wheelDiscEl.style.transform = "rotate(" + currentRotation + "deg)";
   }
@@ -1183,7 +1271,7 @@
         var onEnd = function(e){ if (e.propertyName === "transform") finish(); };
         wheelDiscEl.addEventListener("transitionend", onEnd);
         // Fallback if the tab was in the background and transitionend never fired.
-        setTimeout(finish, 5200);
+        setTimeout(finish, 6000);
       }, REVEAL_MS);
     });
   }
@@ -1270,8 +1358,7 @@
 
     $("redoBtn").addEventListener("click", function(){
       if (!lastSpin || tvPlaying || !db) return;
-      var weights = lastSpin.registered ? WEIGHTS_REGISTERED : WEIGHTS_NEW;
-      var idx = pickPrizeIndex(weights);
+      var idx = pickPrizeIndex(WEIGHTS);
       var prize = PRIZES[idx];
       var nextVersion = (tvSeenVersions[lastSpin.id] || lastSpin.spinVersion || 1) + 1;
       spinsCol.doc(lastSpin.id).update({
@@ -1313,6 +1400,7 @@
   }
   function personName(r){ var p = personOf(r); return p ? p.name : (r.salesName || "بدون اسم"); }
   function srcLabel(r){ return r.source === "wheel" ? "العجلة" : "موقع العملاء"; }
+  function serviceLabel(r){ var s = r.services || []; return s.length === 2 ? "Both" : (s[0] || ""); }
   function allAdminRows(){ return adminLeads.concat(adminSpins).sort(function(a, b){ return b.createdAt - a.createdAt; }); }
   function visibleAdminRows(){
     var raw = $("adminSearch").value || "", src = $("adminSource").value;
@@ -1321,6 +1409,7 @@
       if (src !== "all" && r.source !== src) return false;
       if (!q) return true;
       return H.normalizeArabic(r.brandName).indexOf(q) !== -1 || H.normalizeArabic(personName(r)).indexOf(q) !== -1 ||
+        H.normalizeArabic(r.contactName).indexOf(q) !== -1 ||
         (qd.length >= 3 && r.phone.indexOf(qd) !== -1) || H.normalizeArabic(r.notes).indexOf(q) !== -1;
     });
   }
@@ -1369,7 +1458,10 @@
       var del = '<button type="button" class="row-delete' + (confirming ? " confirm" : "") + '" data-key="' + escapeHtml(key) + '">' +
         TRASH_ICON + "<span>" + (confirming ? "تأكيد؟" : "حذف") + "</span></button>";
       return '<tr><td class="brand-col">' + escapeHtml(r.brandName) + (r.registered ? ' <span class="tag reg">مسجل</span>' : "") + "</td>" +
+        '<td data-label="المسؤول">' + escapeHtml(r.contactName || "—") + "</td>" +
         '<td class="phone-col" data-label="الجوال"><span>' + escapeHtml(r.phone) + "</span></td>" +
+        '<td class="num-col" data-label="الفروع">' + escapeHtml(r.branches || "—") + "</td>" +
+        '<td data-label="الخدمة">' + escapeHtml(serviceLabel(r) || "—") + "</td>" +
         '<td data-label="الموظف">' + escapeHtml(personName(r)) + "</td>" +
         '<td data-label="المصدر"><span class="tag ' + r.source + '">' + srcLabel(r) + "</span></td>" +
         '<td data-label="الجائزة">' + escapeHtml(r.prizeLabel || "—") + "</td>" +
@@ -1380,10 +1472,11 @@
   }
 
   // ---------------- Export: always everything, never filtered ----------------
-  var EXPORT_HEADER = ["اسم البراند", "رقم الجوال", "الموظف", "المصدر", "الجائزة", "نوع الجائزة", "ملاحظات إضافية", "مسجل في نقطة", "وقت التسجيل"];
+  // Column order: 0 brand, 1 contact, 2 phone, 3 branches, 4 service, 5 employee, 6 source, 7 prize, 8 prize type, 9 notes, 10 registered, 11 time
+  var EXPORT_HEADER = ["اسم العلامة التجارية", "المسؤول ومسماه الوظيفي", "رقم التواصل", "عدد الفروع", "الخدمة", "الموظف", "المصدر", "الجائزة", "نوع الجائزة", "ملاحظات إضافية", "مسجل في نقطة", "وقت التسجيل"];
   function exportRows(){
     return allAdminRows().slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
-      return [r.brandName, r.phone, personName(r), srcLabel(r), r.prizeLabel, r.category, r.notes, r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
+      return [r.brandName, r.contactName, r.phone, r.branches, serviceLabel(r), personName(r), srcLabel(r), r.prizeLabel, r.category, r.notes, r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
     });
   }
   function prizeRows(){
@@ -1402,7 +1495,8 @@
       setStatus($("adminStatus"), "live", "متصل");
       adminSpins = snap.docs.map(function(doc){
         var d = doc.data() || {};
-        return { id: doc.id, source: "wheel", brandName: d.brandName || "", phone: d.phone || "", notes: "", salesId: d.salesId || "",
+        return { id: doc.id, source: "wheel", brandName: d.brandName || "", phone: d.phone || "", notes: d.notes || "", salesId: d.salesId || "",
+          contactName: d.contactName || "", branches: d.branches || "", services: Array.isArray(d.services) ? d.services : [],
           salesName: d.salesName || "", prizeLabel: d.prizeLabel || "", category: d.category || "", registered: !!d.registered, createdAt: d.createdAt || 0 };
       });
       renderAdminTable();
@@ -1412,6 +1506,7 @@
       adminLeads = snap.docs.map(function(doc){
         var d = doc.data() || {};
         return { id: doc.id, source: "direct", brandName: d.brandName || "", phone: d.phone || "", notes: d.notes || "", salesId: d.salesId || "",
+          contactName: "", branches: "", services: [],
           salesName: d.salesName || "", prizeLabel: "", category: "", registered: !!d.registered, createdAt: d.createdAt || 0 };
       });
       renderAdminTable();
@@ -1421,11 +1516,11 @@
     $("adminSource").addEventListener("change", renderAdminTable);
 
     $("downloadXlsxBtn").addEventListener("click", function(){
-      var rows = exportRows(), W = [26, 16, 20, 14, 28, 14, 44, 12, 20];
+      var rows = exportRows(), W = [26, 26, 16, 10, 10, 20, 14, 28, 14, 44, 12, 20];
       H.download(fileBase() + ".xlsx", H.toXlsx([
         { name: "كل شي", header: EXPORT_HEADER, rows: rows, widths: W },
-        { name: "العجلة", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[3] === "العجلة"; }), widths: W },
-        { name: "موقع العملاء", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[3] === "موقع العملاء"; }), widths: W },
+        { name: "العجلة", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[6] === "العجلة"; }), widths: W },
+        { name: "موقع العملاء", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[6] === "موقع العملاء"; }), widths: W },
         { name: "حسب الموظف", header: ["الموظف", "موقع العملاء", "العجلة", "المجموع"],
           rows: perPerson().map(function(s){ return [s.name, s.d, s.w, s.d + s.w]; }), widths: [26, 14, 10, 10] },
         { name: "الجوائز", header: ["الجائزة", "العدد"], rows: prizeRows(), widths: [32, 10] }
@@ -1438,9 +1533,9 @@
         title: "شيت الفائزين والعملاء · معرض هوريكا",
         subtitle: rows.length + " تسجيل · " + adminSpins.length + " من العجلة · " + adminLeads.length + " من موقع العملاء",
         tiles: [{ n: rows.length, l: "كل التسجيلات" }].concat(perPerson().map(function(s){ return { n: s.d + s.w, l: s.name }; })),
-        header: ["اسم البراند", "رقم الجوال", "الموظف", "المصدر", "الجائزة", "ملاحظات إضافية", "وقت التسجيل"],
-        rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[6], r[8]]; }),
-        ltrCols: [1, 6]
+        header: ["العلامة التجارية", "المسؤول", "رقم التواصل", "الفروع", "الخدمة", "الموظف", "المصدر", "الجائزة", "ملاحظات", "وقت التسجيل"],
+        rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[9], r[11]]; }),
+        ltrCols: [2, 3, 9]
       });
     });
 

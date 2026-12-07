@@ -555,7 +555,7 @@
     spinsCol.orderBy("createdAt", "desc").limit(3000).onSnapshot(function(snap){
       spins = snap.docs.map(function(d){
         var x = d.data() || {};
-        return { id: d.id, source: "wheel", brandName: x.brandName || "", phone: x.phone || "", notes: "",
+        return { id: d.id, source: "wheel", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
           salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: x.prizeLabel || "",
           createdAt: x.createdAt || 0, pending: false };
       });
