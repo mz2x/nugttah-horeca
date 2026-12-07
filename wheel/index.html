@@ -1506,7 +1506,7 @@
       adminLeads = snap.docs.map(function(doc){
         var d = doc.data() || {};
         return { id: doc.id, source: "direct", brandName: d.brandName || "", phone: d.phone || "", notes: d.notes || "", salesId: d.salesId || "",
-          contactName: "", branches: "", services: [],
+          contactName: d.contactName || "", branches: d.branches || "", services: Array.isArray(d.services) ? d.services : [],
           salesName: d.salesName || "", prizeLabel: "", category: "", registered: !!d.registered, createdAt: d.createdAt || 0 };
       });
       renderAdminTable();

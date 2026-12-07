@@ -160,6 +160,15 @@
     padding: 14px; color: var(--ink); font-size: 1.05rem; min-height: 54px; width: 100%;
   }
   .field textarea{ min-height: 96px; resize: vertical; line-height: 1.5; }
+  .field .field-label{ font-size: 0.88rem; color: var(--ink-muted); font-weight: 700; }
+  .field .field-hint{ font-size: 0.78rem; color: var(--ink-faint); margin-top: -3px; }
+  .req{ color: var(--accent-strong); }
+  .choice-row{ display: flex; gap: 10px; }
+  .choice{
+    flex: 1; min-height: 54px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(0,0,0,0.18);
+    color: var(--ink); font-size: 1.05rem; font-weight: 800; font-family: var(--font-display); cursor: pointer;
+  }
+  .choice[aria-pressed="true"]{ background: var(--mint); border-color: var(--mint); color: var(--accent-ink); }
   .field input::placeholder, .field textarea::placeholder{ color: var(--ink-faint); }
   .field select option{ color: #0D425F; }
   .tag-ok{
@@ -207,6 +216,7 @@
   }
   .lead-item .b{ font-weight: 800; font-family: var(--font-display); }
   .lead-item .p{ direction: ltr; text-align: end; color: var(--ink-muted); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  .lead-item .c{ grid-column: 1 / -1; font-size: 0.88rem; }
   .lead-item .n{ grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.88rem; white-space: pre-wrap; }
   .lead-item .meta{ grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--ink-faint); }
   .src{ border-radius: 999px; padding: 1px 8px; font-weight: 700; font-size: 0.74rem; color: var(--accent-ink); }
@@ -316,7 +326,7 @@
     .table-wrap td.phone span{ direction: ltr; unicode-bidi: isolate; }
     .table-wrap td.notes{ max-width: none; }
     .table-wrap td.act{ justify-content: flex-end; padding-top: 6px; }
-    .table-wrap td.act:empty, .table-wrap td.notes:empty{ display: none; }
+    .table-wrap td.act:empty, .table-wrap td:empty{ display: none; }
 
     .team-row{ flex-wrap: wrap; row-gap: 6px; }
     .team-row .grow{ flex: 1 1 calc(100% - 60px); }
@@ -368,7 +378,7 @@
     <form class="card form" id="leadForm" autocomplete="off">
       <h3>عميل جديد</h3>
       <div class="field">
-        <label for="brandInput">اسم الكوفي أو البراند</label>
+        <label for="brandInput">اسم العلامة التجارية <span class="req">*</span></label>
         <input id="brandInput" type="text" placeholder="ابدأ اكتب، مثل: كيكسترز" maxlength="80" autocomplete="off">
         <div class="brand-suggestions" id="brandSugg" hidden></div>
         <span class="tag-ok" id="regTag" hidden>
@@ -377,12 +387,28 @@
         </span>
       </div>
       <div class="field">
-        <label for="phoneInput">رقم جوال البراند</label>
+        <label for="contactInput">اسم المسؤول في البراند ومسماه الوظيفي <span class="req">*</span></label>
+        <input id="contactInput" type="text" placeholder="مثال: فهد العتيبي، مدير التشغيل" maxlength="80" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="phoneInput">رقم التواصل <span class="req">*</span></label>
         <input id="phoneInput" type="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX / 011XXXXXXX" maxlength="18" autocomplete="off">
       </div>
       <div class="field">
+        <label for="branchesInput">عدد الفروع (إن وجد)</label>
+        <input id="branchesInput" type="text" inputmode="numeric" dir="ltr" placeholder="مثال: 3" maxlength="4" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="field-label" id="serviceLabel">الخدمة التي يهتم لها العميل</span>
+        <div class="choice-row" role="group" aria-labelledby="serviceLabel">
+          <button type="button" class="choice" data-service="Pickup" aria-pressed="false">Pickup</button>
+          <button type="button" class="choice" data-service="Loyalty" aria-pressed="false">Loyalty</button>
+        </div>
+        <div class="field-hint">تقدر تختار الثنتين (Both).</div>
+      </div>
+      <div class="field">
         <label for="notesInput">ملاحظات إضافية</label>
-        <textarea id="notesInput" maxlength="600" placeholder="مثلاً: اسم المسؤول، عدد الفروع، وش يهمه، موعد المتابعة"></textarea>
+        <textarea id="notesInput" maxlength="600" placeholder="مثلًا: ايش يهمه، الخطوة التالية للمتابعة…"></textarea>
       </div>
       <div class="dup-warn" id="dupWarn" hidden></div>
       <div class="form-error" id="formError"></div>
@@ -453,7 +479,7 @@
   <div class="table-wrap">
     <table>
       <thead><tr>
-        <th>البراند</th><th>رقم الجوال</th><th>موظف المبيعات</th><th>المصدر</th><th>الجائزة</th><th>ملاحظات</th><th>وقت التسجيل</th><th></th>
+        <th>البراند</th><th>المسؤول</th><th>رقم التواصل</th><th>الفروع</th><th>الخدمة</th><th>الموظف</th><th>المصدر</th><th>الجائزة</th><th>ملاحظات</th><th>وقت التسجيل</th><th></th>
       </tr></thead>
       <tbody id="sheetBody"></tbody>
     </table>
@@ -546,6 +572,7 @@
       leads = snap.docs.map(function(d){
         var x = d.data() || {};
         return { id: d.id, source: "direct", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
+          contactName: x.contactName || "", branches: x.branches || "", services: Array.isArray(x.services) ? x.services : [],
           salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: "",
           createdAt: x.createdAt || 0, pending: d.metadata.hasPendingWrites };
       });
@@ -556,6 +583,7 @@
       spins = snap.docs.map(function(d){
         var x = d.data() || {};
         return { id: d.id, source: "wheel", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
+          contactName: x.contactName || "", branches: x.branches || "", services: Array.isArray(x.services) ? x.services : [],
           salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: x.prizeLabel || "",
           createdAt: x.createdAt || 0, pending: false };
       });
@@ -824,7 +852,9 @@
         ? '<button type="button" class="row-delete' + (pendingDel === r.id ? " confirm" : "") + '" data-id="' + esc(r.id) + '">' + (pendingDel === r.id ? "تأكيد الحذف؟" : "حذف") + "</button>"
         : "";
       var src = r.source === "wheel" ? '<span class="src wheel">العجلة · ' + esc(r.prizeLabel) + "</span>" : '<span class="src direct">مباشر</span>';
+      var extra = [r.contactName, r.branches ? "الفروع: " + r.branches : "", serviceLabel(r)].filter(Boolean).join(" · ");
       return '<div class="lead-item"><span class="b">' + esc(r.brandName) + '</span><span class="p">' + esc(r.phone) + "</span>" +
+        (extra ? '<span class="c">' + esc(extra) + "</span>" : "") +
         (r.notes ? '<span class="n">' + esc(r.notes) + "</span>" : "") +
         '<span class="meta"><span>' + src + " · " + esc(H.fmtShort(r.createdAt)) +
         (r.pending ? ' · <span class="pending">بانتظار الإرسال</span>' : "") + "</span>" + del + "</span></div>";
@@ -897,7 +927,13 @@
   });
 
   var brandInput = $("brandInput"), phoneInput = $("phoneInput"), notesInput = $("notesInput");
-  H.attachSuggest(brandInput, $("brandSugg"), H.brandSuggestItems, function(){ updateRegTag(); phoneInput.focus(); });
+  var contactInput = $("contactInput"), branchesInput = $("branchesInput");
+  var choiceBtns = Array.prototype.slice.call($("leadForm").querySelectorAll(".choice"));
+  choiceBtns.forEach(function(b){
+    b.addEventListener("click", function(){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+  });
+  function pickedServices(){ return choiceBtns.filter(function(b){ return b.getAttribute("aria-pressed") === "true"; }).map(function(b){ return b.getAttribute("data-service"); }); }
+  H.attachSuggest(brandInput, $("brandSugg"), H.brandSuggestItems, function(){ updateRegTag(); contactInput.focus(); });
   function updateRegTag(){ $("regTag").hidden = !H.isRegisteredBrand(brandInput.value); }
   brandInput.addEventListener("input", updateRegTag);
   [brandInput, phoneInput].forEach(function(el){ el.addEventListener("input", function(){ $("dupWarn").hidden = true; dupConfirmed = ""; }); });
@@ -919,8 +955,12 @@
     var brand = brandInput.value.trim().replace(/\s+/g, " ");
     var phone = H.normalizePhone(phoneInput.value);
     var notes = notesInput.value.trim();
+    var contactName = contactInput.value.trim().replace(/\s+/g, " ");
+    var branches = H.toLatinDigits(branchesInput.value).replace(/\D/g, "");
+    var services = pickedServices();
     var err = $("formError");
-    if (brand.length < 2){ err.textContent = "اكتب اسم الكوفي أو البراند."; brandInput.focus(); return; }
+    if (brand.length < 2){ err.textContent = "اكتب اسم العلامة التجارية."; brandInput.focus(); return; }
+    if (contactName.length < 2){ err.textContent = "اكتب اسم المسؤول ومسماه الوظيفي."; contactInput.focus(); return; }
     if (!H.isBusinessPhone(phone)){ err.textContent = "الرقم لازم يكون 10 أرقام: جوال يبدأ بـ 05 أو ثابت يبدأ بـ 01."; phoneInput.focus(); return; }
     err.textContent = "";
 
@@ -937,14 +977,15 @@
     }
 
     var data = {
-      brandName: brand, phone: phone, notes: notes,
+      brandName: brand, contactName: contactName, phone: phone, branches: branches, services: services, notes: notes,
       salesId: p.id, salesName: p.name,
       registered: H.isRegisteredBrand(brand),
       createdAt: Date.now()
     };
     // Optimistic: the write is queued locally (and kept across reloads) even if the Wi-Fi drops.
     leadsCol.doc().set(data).catch(function(){ toast("ما انحفظ العميل. حاول ثانية.", true); });
-    brandInput.value = ""; phoneInput.value = ""; notesInput.value = "";
+    brandInput.value = ""; phoneInput.value = ""; notesInput.value = ""; contactInput.value = ""; branchesInput.value = "";
+    choiceBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
     $("regTag").hidden = true; $("dupWarn").hidden = true; dupConfirmed = "";
     toast(navigator.onLine ? "تمت الإضافة · " + brand : "انحفظ على جوالك، وبيترسل أول ما يرجع النت");
     brandInput.focus();
@@ -971,6 +1012,7 @@
       return true;
     });
   }
+  function serviceLabel(r){ var x = r.services || []; return x.length === 2 ? "Both" : (x[0] || ""); }
   function displayName(r){
     var id = ownerOf(r);
     var p = id ? personById(id) : null;
@@ -1008,7 +1050,8 @@
         ? '<button type="button" class="row-delete' + (sheetDel === r.id ? " confirm" : "") + '" data-id="' + esc(r.id) + '">' + (sheetDel === r.id ? "تأكيد؟" : "حذف") + "</button>"
         : "";
       return '<tr><td class="brand">' + esc(r.brandName) + (r.registered ? ' <span class="src direct" title="مسجل في نقطة">مسجل</span>' : "") +
-        '</td><td class="phone" data-label="الجوال"><span>' + esc(r.phone) + '</span></td><td data-label="الموظف">' + esc(displayName(r)) + '</td><td data-label="المصدر">' +
+        '</td><td data-label="المسؤول">' + esc(r.contactName) + '</td><td class="phone" data-label="رقم التواصل"><span>' + esc(r.phone) +
+        '</span></td><td data-label="الفروع">' + esc(r.branches) + '</td><td data-label="الخدمة">' + esc(serviceLabel(r)) + '</td><td data-label="الموظف">' + esc(displayName(r)) + '</td><td data-label="المصدر">' +
         (r.source === "wheel" ? '<span class="src wheel">العجلة</span>' : '<span class="src direct">مباشر</span>') + '</td><td data-label="الجائزة">' +
         esc(r.prizeLabel || "—") + '</td><td class="notes" data-label="ملاحظات">' + esc(r.notes) + '</td><td class="time" data-label="الوقت">' + esc(H.fmtShort(r.createdAt)) +
         '</td><td class="act">' + del + "</td></tr>";
