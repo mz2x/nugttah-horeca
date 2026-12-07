@@ -429,6 +429,55 @@
   .row-delete:hover{ border-color: var(--error); color: var(--error); }
   .row-delete.confirm{ background: var(--error); border-color: var(--error); color: #2A0D09; }
 
+  .admin-sub{ margin: 4px 0 0; color: var(--ink-muted); font-size: 0.9rem; }
+  .stat-tile.total{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .stat-tile.total .lbl{ color: var(--accent-ink); }
+  .admin-filters{ display: flex; gap: 10px; flex-wrap: wrap; }
+  .admin-filters input, .admin-filters select{
+    flex: 1 1 220px; background: rgba(0,0,0,0.16); border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 12px 14px; color: var(--ink); font-size: 1rem; font-family: inherit;
+  }
+  .admin-filters select option{ color: #0D425F; }
+  td.brand-col{ font-weight: 800; font-family: var(--font-display); }
+  td.phone-col span{ direction: ltr; unicode-bidi: isolate; }
+  td.notes-col{ max-width: 280px; white-space: pre-wrap; color: var(--ink-muted); }
+  td.num-col{ white-space: nowrap; }
+  .tag{ border-radius: 999px; padding: 1px 8px; font-weight: 700; font-size: 0.74rem; color: var(--accent-ink); white-space: nowrap; font-family: var(--font-body); }
+  .tag.reg, .tag.direct{ background: var(--mint); }
+  .tag.wheel{ background: var(--accent); }
+  .codes-card{ background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .codes-card h3{ margin: 0; font-family: var(--font-display); }
+  .codes-hint{ margin: 0; color: var(--ink-muted); font-size: 0.88rem; }
+  .codes-grid{ display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .code-form{ display: flex; flex-direction: column; gap: 8px; }
+  .code-form label{ font-weight: 700; font-size: 0.9rem; }
+  .code-form input{
+    background: rgba(0,0,0,0.16); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px;
+    color: var(--ink); font-size: 1.05rem; text-align: center; letter-spacing: 0.3em;
+  }
+  .field-error.ok{ color: var(--mint); }
+
+  @media (max-width: 640px){
+    .admin-actions{ width: 100%; }
+    .admin-actions .btn-primary{ flex: 1 1 100%; padding: 14px; }
+    .admin-actions .btn-secondary{ flex: 1; }
+    .stat-row{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat-tile.total{ grid-column: 1 / -1; }
+    .stat-tile .lbl{ overflow-wrap: break-word; }
+    .table-wrap{ max-height: none; overflow: visible; border: none; background: transparent; border-radius: 0; }
+    .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td{ display: block; width: 100%; }
+    .table-wrap thead{ display: none; }
+    .table-wrap tr{ background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .table-wrap td{ border: none !important; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; }
+    .table-wrap td::before{ content: attr(data-label); color: var(--ink-faint); font-size: 0.78rem; flex: none; padding-top: 2px; }
+    .table-wrap td.brand-col{ font-size: 1.05rem; padding-bottom: 6px; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap td.brand-col::before, .table-wrap td.action-col::before{ content: none; }
+    .table-wrap td.phone-col{ direction: rtl; text-align: start; }
+    .table-wrap td.notes-col{ max-width: none; }
+    .table-wrap td.notes-col:empty{ display: none; }
+    .table-wrap td.action-col{ width: 100%; justify-content: flex-end; padding-top: 6px; }
+  }
+
   /* ---------- PIN gate ---------- */
   .pin-card{
     width: min(380px, 100%); text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: stretch;
@@ -581,8 +630,7 @@
         </div>
         <div class="sales-divider" aria-hidden="true"></div>
         <div class="field brand-field">
-          <label for="salesInput">اسم موظف المبيعات (اختياري)</label>
-          <div class="field-hint">اللي جاب البراند للبوث، عشان ينحسب له العميل. تقدر تخليه فاضي.</div>
+          <label for="salesInput">اسم الموظف (اختياري)</label>
           <input id="salesInput" type="text" placeholder="اكتب اسمك، أو خلّه فاضي" autocomplete="off" maxlength="60">
           <div class="brand-suggestions" id="salesSuggestions" hidden></div>
         </div>
@@ -639,8 +687,8 @@
   <section id="screen-pin" class="screen" hidden>
     <form class="pin-card" id="pinForm">
       <img class="logo sm" src="../shared/logo-white.svg" alt="نقطة NUGTTAH">
-      <h2>شيت الفائزين</h2>
-      <p style="margin:0;color:var(--ink-muted)">فيه أرقام جوالات، اكتب رمز الدخول.</p>
+      <h2>شيت الفائزين والعملاء</h2>
+      <p style="margin:0;color:var(--ink-muted)">فيه أرقام جوالات، اكتب رمز الشيت.</p>
       <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="رمز الدخول">
       <div class="field-error" id="pinError"></div>
       <button type="submit" class="roll-btn">دخول</button>
@@ -650,33 +698,69 @@
   <section id="screen-admin" class="screen" hidden>
     <div class="admin-wrap">
       <div class="admin-head">
-        <h2 class="admin-title">شيت الفائزين</h2>
+        <div>
+          <h2 class="admin-title">شيت الفائزين والعملاء</h2>
+          <p class="admin-sub">كل اللي انسجل في العجلة وفي موقع العملاء، ويتحدث لحاله.</p>
+        </div>
         <div class="admin-actions">
           <span class="status-dot" id="adminStatus" data-state="connecting">جاري الاتصال</span>
+          <button type="button" class="btn-primary" id="downloadXlsxBtn">حمّل كل شي (Excel)</button>
           <button type="button" class="btn-secondary" id="downloadCsvBtn">CSV</button>
-          <button type="button" class="btn-secondary" id="downloadXlsxBtn">Excel</button>
-          <button type="button" class="btn-primary" id="downloadPdfBtn">PDF</button>
+          <button type="button" class="btn-secondary" id="downloadPdfBtn">PDF</button>
         </div>
       </div>
       <div class="stat-row" id="adminStats"></div>
-      <div class="section-label">حسب موظف المبيعات</div>
+      <div class="section-label">الجوائز</div>
+      <div class="stat-row" id="adminPrizeStats"></div>
+      <div class="section-label">حسب الموظف</div>
       <div class="stat-row" id="adminSalesStats"></div>
+      <div class="admin-filters">
+        <input type="search" id="adminSearch" placeholder="ابحث باسم البراند أو الرقم أو الموظف" autocomplete="off">
+        <select id="adminSource" aria-label="المصدر">
+          <option value="all">الكل (العجلة + موقع العملاء)</option>
+          <option value="wheel">العجلة فقط</option>
+          <option value="direct">موقع العملاء فقط</option>
+        </select>
+      </div>
       <div class="table-wrap">
         <table id="adminTable">
           <thead>
             <tr>
               <th>اسم البراند</th>
               <th>رقم الجوال</th>
-              <th>موظف المبيعات</th>
+              <th>الموظف</th>
+              <th>المصدر</th>
               <th>الجائزة</th>
+              <th>ملاحظات</th>
               <th class="num-col">وقت التسجيل</th>
               <th class="action-col">حذف</th>
             </tr>
           </thead>
           <tbody id="adminTbody"></tbody>
         </table>
-        <div class="admin-empty" id="adminEmpty" hidden>ما فيه تسجيلات بعد. النتائج بتظهر هنا أول ما تبدأ العجلة تلف.</div>
+        <div class="admin-empty" id="adminEmpty" hidden>ما فيه تسجيلات بعد.</div>
       </div>
+
+      <section class="codes-card" aria-labelledby="codesTitle">
+        <h3 id="codesTitle">الرموز</h3>
+        <p class="codes-hint">الرمز الجديد يطلبه أي جهاز يفتح الصفحة من جديد. الأجهزة المفتوحة الحين (التلفزيون والآيباد) تكمل شغلها.</p>
+        <div class="codes-grid">
+          <form class="code-form" data-kind="wheel" autocomplete="off">
+            <label>رمز موقع العجلة</label>
+            <input name="code" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز الجديد" aria-label="رمز العجلة الجديد">
+            <input name="confirm" type="password" inputmode="numeric" maxlength="8" placeholder="أعد كتابته" aria-label="أعد كتابة رمز العجلة">
+            <div class="field-error"></div>
+            <button type="submit" class="btn-secondary">غيّر رمز العجلة</button>
+          </form>
+          <form class="code-form" data-kind="admin" autocomplete="off">
+            <label>رمز الشيت (هذا الشيت وشيت Admin المبيعات)</label>
+            <input name="code" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز الجديد" aria-label="رمز الشيت الجديد">
+            <input name="confirm" type="password" inputmode="numeric" maxlength="8" placeholder="أعد كتابته" aria-label="أعد كتابة رمز الشيت">
+            <div class="field-error"></div>
+            <button type="submit" class="btn-secondary">غيّر رمز الشيت</button>
+          </form>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -752,11 +836,12 @@
   }
 
   // ---------------- Sales team (shared with the leads site) ----------------
-  var salesPeople = [];
+  var salesPeople = [], allPeople = [];
   if (salesCol){
     salesCol.orderBy("createdAt", "asc").onSnapshot(function(snap){
-      salesPeople = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales", photo: x.photo || "" }; })
-        .filter(function(p){ return p.name && p.role !== "general"; });
+      allPeople = snap.docs.map(function(d){ var x = d.data() || {}; return { id: d.id, name: x.name || "", nameAr: x.nameAr || "", role: x.role || "sales", photo: x.photo || "" }; })
+        .filter(function(p){ return p.name; });
+      salesPeople = allPeople.filter(function(p){ return p.role !== "general"; });
       if (mounted.admin) renderAdminTable();
     }, function(){});
   }
@@ -796,10 +881,10 @@
 
   var SCREENS = ["gate", "picker", "ipad", "tv", "pin", "admin", "offline"];
 
-  // Entry code for the whole wheel site. Each device remembers it, so the TV and iPad
-  // don't ask again after a reload. Changing WHEEL_PIN locks every device again.
-  var WHEEL_PIN = "2030", GATE_KEY = "nugttah_horeca_wheel_gate";
-  function gateOpen(){ try { return localStorage.getItem(GATE_KEY) === WHEEL_PIN; } catch (e){ return false; } }
+  // Entry code for the whole wheel site (default 2030, changeable from the sheet). Each device
+  // remembers it. A device that is already open stays open until it reloads, so changing the
+  // code mid-expo never locks the TV or iPad in front of customers.
+  var gatePassed = false;
   function showScreen(name){
     SCREENS.forEach(function(s){
       var node = $("screen-" + s);
@@ -819,7 +904,11 @@
   var mounted = { ipad: false, tv: false, admin: false };
 
   function render(){
-    if (!gateOpen()){ showScreen("gate"); setTimeout(function(){ $("gateInput").focus(); }, 50); return; }
+    if (!db){ showScreen("offline"); return; }
+    if (!gatePassed){
+      if (H.codeUnlocked("wheel")) gatePassed = true;
+      else { if ($("screen-gate").hidden){ showScreen("gate"); setTimeout(function(){ $("gateInput").focus(); }, 50); } return; }
+    }
     var role = currentRole();
     if (!role){ showScreen("picker"); return; }
     if (!db){ showScreen("offline"); return; }
@@ -836,19 +925,20 @@
   $("pickTv").addEventListener("click", function(){ storeRole("tv"); render(); });
   $("pickAdmin").addEventListener("click", function(){ storeRole("admin"); render(); });
 
-  $("gateForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    if (H.toLatinDigits($("gateInput").value).trim() === WHEEL_PIN){
-      try { localStorage.setItem(GATE_KEY, WHEEL_PIN); } catch (err){}
-      $("gateError").textContent = ""; $("gateInput").value = ""; render();
-    } else { $("gateError").textContent = "الرمز غير صحيح."; $("gateInput").select(); }
-  });
+  function codeSubmit(kind, input, errorEl){
+    var btn = input.form.querySelector("button[type=submit]");
+    btn.disabled = true; errorEl.textContent = "";
+    H.checkCode(kind, input.value).then(function(ok){
+      btn.disabled = false;
+      if (ok){ input.value = ""; if (kind === "wheel") gatePassed = true; render(); }
+      else { errorEl.textContent = "الرمز غير صحيح."; input.select(); }
+    });
+  }
+  $("gateForm").addEventListener("submit", function(e){ e.preventDefault(); codeSubmit("wheel", $("gateInput"), $("gateError")); });
+  $("pinForm").addEventListener("submit", function(e){ e.preventDefault(); codeSubmit("admin", $("pinInput"), $("pinError")); });
 
-  $("pinForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    if (H.checkPin($("pinInput").value)){ $("pinError").textContent = ""; render(); }
-    else { $("pinError").textContent = "الرمز غير صحيح."; $("pinInput").select(); }
-  });
+  // Codes loaded or changed: open a waiting gate, and re-check the sheet.
+  H.onCodesChange(function(){ if (!gatePassed || currentRole() === "admin") render(); });
 
   $("roleReset").addEventListener("click", function(){
     $("roleResetConfirm").hidden = !$("roleResetConfirm").hidden;
@@ -1196,10 +1286,10 @@
     });
   }
 
-  // ---------------- Sheet / Admin view ----------------
-  var adminRows = [];
-  var pendingDeleteId = null;
-  var pendingDeleteTimer = null;
+  // ---------------- Sheet / Admin view: everything (wheel + customers site) ----------------
+  var leadsCol = H.col("leads");
+  var adminSpins = [], adminLeads = [];
+  var pendingDeleteKey = null, pendingDeleteTimer = null;
 
   var TRASH_ICON =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
@@ -1211,141 +1301,183 @@
     var initial = (name || "?").trim().charAt(0) || "?";
     return '<span class="avatar-fallback">' + escapeHtml(initial) + "</span>";
   }
-
-  // Counts per sales person (names matched loosely so spelling variants group together).
-  function salesCounts(rows){
-    var map = {}, order = [];
-    rows.forEach(function(r){
-      var name = (r.salesName || "").trim() || "بدون اسم";
-      var key = H.normalizeArabic(name);
-      if (!map[key]){ map[key] = { name: name, count: 0 }; order.push(key); }
-      map[key].count++;
+  // The team member behind a row: by id, else by the name typed on the iPad.
+  function personOf(r){
+    var i;
+    for (i = 0; i < allPeople.length; i++) if (r.salesId && allPeople[i].id === r.salesId) return allPeople[i];
+    var n = H.normalizeArabic(r.salesName);
+    if (n) for (i = 0; i < allPeople.length; i++){
+      if (H.normalizeArabic(allPeople[i].name) === n || (allPeople[i].nameAr && H.normalizeArabic(allPeople[i].nameAr) === n)) return allPeople[i];
+    }
+    return null;
+  }
+  function personName(r){ var p = personOf(r); return p ? p.name : (r.salesName || "بدون اسم"); }
+  function srcLabel(r){ return r.source === "wheel" ? "العجلة" : "موقع العملاء"; }
+  function allAdminRows(){ return adminLeads.concat(adminSpins).sort(function(a, b){ return b.createdAt - a.createdAt; }); }
+  function visibleAdminRows(){
+    var raw = $("adminSearch").value || "", src = $("adminSource").value;
+    var q = H.normalizeArabic(raw), qd = H.toLatinDigits(raw).replace(/\D/g, "");
+    return allAdminRows().filter(function(r){
+      if (src !== "all" && r.source !== src) return false;
+      if (!q) return true;
+      return H.normalizeArabic(r.brandName).indexOf(q) !== -1 || H.normalizeArabic(personName(r)).indexOf(q) !== -1 ||
+        (qd.length >= 3 && r.phone.indexOf(qd) !== -1) || H.normalizeArabic(r.notes).indexOf(q) !== -1;
     });
-    return order.map(function(k){ return map[k]; }).sort(function(a, b){ return b.count - a.count; });
+  }
+  function perPerson(){
+    var map = {}, order = [];
+    allAdminRows().forEach(function(r){
+      var name = personName(r), k = H.normalizeArabic(name);
+      if (!map[k]){ map[k] = { name: name, person: personOf(r), d: 0, w: 0 }; order.push(k); }
+      if (r.source === "wheel") map[k].w++; else map[k].d++;
+    });
+    return order.map(function(k){ return map[k]; }).sort(function(a, b){ return (b.d + b.w) - (a.d + a.w); });
   }
 
   function renderAdminTable(){
-    var tbody = $("adminTbody");
-    var empty = $("adminEmpty");
-    if (!adminRows.length){
-      tbody.innerHTML = "";
-      empty.hidden = false;
-    } else {
-      empty.hidden = true;
-      tbody.innerHTML = adminRows.map(function(r){
-        var t = H.fmtShort(r.createdAt);
-        var isConfirming = (pendingDeleteId === r.id);
-        var idAttr = escapeHtml(r.id);
-        var deleteBtn = '<button type="button" class="row-delete' + (isConfirming ? ' confirm' : '') +
-          '" data-id="' + idAttr + '">' + TRASH_ICON + '<span>' + (isConfirming ? "تأكيد؟" : "حذف") + '</span></button>';
-        return "<tr><td>" + escapeHtml(r.brandName) + "</td><td class=\"phone-col\">" + escapeHtml(r.phone) + "</td><td>" +
-          escapeHtml(r.salesName || "—") + "</td><td>" +
-          escapeHtml(r.prizeLabel) + "</td><td class=\"num-col\">" + escapeHtml(t) + "</td><td class=\"action-col\">" + deleteBtn + "</td></tr>";
-      }).join("");
-    }
+    if (!mounted.admin) return;
+    var all = allAdminRows();
+    var brands = {};
+    all.forEach(function(r){ brands[H.normalizeArabic(r.brandName)] = 1; });
+    $("adminStats").innerHTML = [
+      { n: all.length, l: "كل التسجيلات", c: "total" },
+      { n: adminSpins.length, l: "العجلة" },
+      { n: adminLeads.length, l: "موقع العملاء" },
+      { n: Object.keys(brands).length, l: "براند مختلف" },
+      { n: all.filter(function(r){ return r.registered; }).length, l: "مسجلين في نقطة" }
+    ].map(function(t){ return '<div class="stat-tile ' + (t.c || "") + '"><span class="num">' + t.n + '</span><span class="lbl">' + escapeHtml(t.l) + "</span></div>"; }).join("");
 
-    var counts = {};
-    var uniquePrizes = [];
-    PRIZES.forEach(function(p){
-      if (counts[p.label] === undefined){
-        counts[p.label] = 0;
-        uniquePrizes.push(p);
-      }
-    });
-    adminRows.forEach(function(r){ if (counts[r.prizeLabel] != null) counts[r.prizeLabel]++; });
-    var tiles = ['<div class="stat-tile"><span class="num">' + adminRows.length + '</span><span class="lbl">إجمالي التسجيلات</span></div>'];
-    uniquePrizes.forEach(function(p){
-      tiles.push('<div class="stat-tile"><span class="num">' + counts[p.label] + '</span><span class="lbl">' + escapeHtml(p.short.join(" ")) + '</span></div>');
-    });
-    $("adminStats").innerHTML = tiles.join("");
+    var counts = {}, uniquePrizes = [];
+    PRIZES.forEach(function(p){ if (counts[p.label] === undefined){ counts[p.label] = 0; uniquePrizes.push(p); } });
+    adminSpins.forEach(function(r){ if (counts[r.prizeLabel] != null) counts[r.prizeLabel]++; });
+    $("adminPrizeStats").innerHTML = uniquePrizes.map(function(p){
+      return '<div class="stat-tile"><span class="num">' + counts[p.label] + '</span><span class="lbl">' + escapeHtml(p.short.join(" ")) + "</span></div>";
+    }).join("");
 
-    var sc = salesCounts(adminRows);
-    $("adminSalesStats").innerHTML = sc.length ? sc.map(function(s){
-      var person = findSalesPerson(s.name);
-      return '<div class="stat-tile person">' + avatarHtml(person, s.name) +
-        '<div style="display:flex;flex-direction:column"><span class="num">' + s.count + '</span><span class="lbl">' + escapeHtml(s.name) + '</span></div></div>';
+    var pp = perPerson();
+    $("adminSalesStats").innerHTML = pp.length ? pp.map(function(s){
+      return '<div class="stat-tile person">' + avatarHtml(s.person, s.name) +
+        '<div style="display:flex;flex-direction:column;min-width:0"><span class="num">' + (s.d + s.w) + '</span><span class="lbl">' + escapeHtml(s.name) +
+        (s.w ? " · " + s.w + " عجلة" : "") + "</span></div></div>";
     }).join("") : '<div class="stat-tile"><span class="lbl">ما فيه تسجيلات بعد</span></div>';
+
+    var rows = visibleAdminRows();
+    $("adminEmpty").hidden = rows.length > 0;
+    $("adminEmpty").textContent = all.length ? "ما فيه نتائج بهذا البحث." : "ما فيه تسجيلات بعد.";
+    $("adminTbody").innerHTML = rows.map(function(r){
+      var key = r.source + ":" + r.id, confirming = pendingDeleteKey === key;
+      var del = '<button type="button" class="row-delete' + (confirming ? " confirm" : "") + '" data-key="' + escapeHtml(key) + '">' +
+        TRASH_ICON + "<span>" + (confirming ? "تأكيد؟" : "حذف") + "</span></button>";
+      return '<tr><td class="brand-col">' + escapeHtml(r.brandName) + (r.registered ? ' <span class="tag reg">مسجل</span>' : "") + "</td>" +
+        '<td class="phone-col" data-label="الجوال"><span>' + escapeHtml(r.phone) + "</span></td>" +
+        '<td data-label="الموظف">' + escapeHtml(personName(r)) + "</td>" +
+        '<td data-label="المصدر"><span class="tag ' + r.source + '">' + srcLabel(r) + "</span></td>" +
+        '<td data-label="الجائزة">' + escapeHtml(r.prizeLabel || "—") + "</td>" +
+        '<td class="notes-col" data-label="ملاحظات">' + escapeHtml(r.notes) + "</td>" +
+        '<td class="num-col" data-label="الوقت">' + escapeHtml(H.fmtShort(r.createdAt)) + "</td>" +
+        '<td class="action-col">' + del + "</td></tr>";
+    }).join("");
   }
 
+  // ---------------- Export: always everything, never filtered ----------------
+  var EXPORT_HEADER = ["اسم البراند", "رقم الجوال", "الموظف", "المصدر", "الجائزة", "نوع الجائزة", "ملاحظات إضافية", "مسجل في نقطة", "وقت التسجيل"];
   function exportRows(){
-    return adminRows.slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
-      return [r.brandName, r.phone, r.salesName || "", r.prizeLabel, r.category || "", r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
+    return allAdminRows().slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
+      return [r.brandName, r.phone, personName(r), srcLabel(r), r.prizeLabel, r.category, r.notes, r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
     });
   }
-  var EXPORT_HEADER = ["اسم البراند", "رقم الجوال", "موظف المبيعات", "الجائزة", "الفئة", "مسجل في نقطة", "وقت التسجيل"];
+  function prizeRows(){
+    var map = {}, order = [];
+    adminSpins.forEach(function(r){ var k = r.prizeLabel || "—"; if (map[k] == null){ map[k] = 0; order.push(k); } map[k]++; });
+    return order.map(function(k){ return [k, map[k]]; }).sort(function(a, b){ return b[1] - a[1]; });
+  }
+  function fileBase(){ return "nugttah-horeca_" + H.stamp(); }
 
   function mountAdmin(){
     if (mounted.admin) return;
     mounted.admin = true;
     setStatus($("adminStatus"), "connecting", "جاري الاتصال");
 
-    spinsCol.orderBy("createdAt", "desc").limit(2000).onSnapshot(
-      function(snap){
-        setStatus($("adminStatus"), "live", "متصل");
-        adminRows = snap.docs.map(function(doc){
-          var data = doc.data() || {};
-          return {
-            id: doc.id,
-            brandName: data.brandName || "",
-            phone: data.phone || "",
-            salesName: data.salesName || "",
-            prizeLabel: data.prizeLabel || "",
-            category: data.category || "",
-            registered: !!data.registered,
-            createdAt: data.createdAt || 0
-          };
-        });
-        renderAdminTable();
-      },
-      function(){
-        setStatus($("adminStatus"), "error", "إعادة الاتصال");
-      }
-    );
+    spinsCol.orderBy("createdAt", "desc").limit(5000).onSnapshot(function(snap){
+      setStatus($("adminStatus"), "live", "متصل");
+      adminSpins = snap.docs.map(function(doc){
+        var d = doc.data() || {};
+        return { id: doc.id, source: "wheel", brandName: d.brandName || "", phone: d.phone || "", notes: "", salesId: d.salesId || "",
+          salesName: d.salesName || "", prizeLabel: d.prizeLabel || "", category: d.category || "", registered: !!d.registered, createdAt: d.createdAt || 0 };
+      });
+      renderAdminTable();
+    }, function(){ setStatus($("adminStatus"), "error", "إعادة الاتصال"); });
 
-    $("downloadCsvBtn").addEventListener("click", function(){
-      H.download("nugttah-horeca-wheel_" + H.stamp() + ".csv", H.toCsv(EXPORT_HEADER, exportRows()));
-    });
+    leadsCol.orderBy("createdAt", "desc").limit(5000).onSnapshot(function(snap){
+      adminLeads = snap.docs.map(function(doc){
+        var d = doc.data() || {};
+        return { id: doc.id, source: "direct", brandName: d.brandName || "", phone: d.phone || "", notes: d.notes || "", salesId: d.salesId || "",
+          salesName: d.salesName || "", prizeLabel: "", category: "", registered: !!d.registered, createdAt: d.createdAt || 0 };
+      });
+      renderAdminTable();
+    }, function(){ setStatus($("adminStatus"), "error", "إعادة الاتصال"); });
+
+    $("adminSearch").addEventListener("input", renderAdminTable);
+    $("adminSource").addEventListener("change", renderAdminTable);
+
     $("downloadXlsxBtn").addEventListener("click", function(){
-      var sc = salesCounts(adminRows);
-      H.download("nugttah-horeca-wheel_" + H.stamp() + ".xlsx", H.toXlsx([
-        { name: "الفائزين", header: EXPORT_HEADER, rows: exportRows(), widths: [26, 16, 20, 30, 16, 14, 20] },
-        { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "عدد العملاء"], rows: sc.map(function(s){ return [s.name, s.count]; }), widths: [26, 14] }
+      var rows = exportRows(), W = [26, 16, 20, 14, 28, 14, 44, 12, 20];
+      H.download(fileBase() + ".xlsx", H.toXlsx([
+        { name: "كل شي", header: EXPORT_HEADER, rows: rows, widths: W },
+        { name: "العجلة", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[3] === "العجلة"; }), widths: W },
+        { name: "موقع العملاء", header: EXPORT_HEADER, rows: rows.filter(function(r){ return r[3] === "موقع العملاء"; }), widths: W },
+        { name: "حسب الموظف", header: ["الموظف", "موقع العملاء", "العجلة", "المجموع"],
+          rows: perPerson().map(function(s){ return [s.name, s.d, s.w, s.d + s.w]; }), widths: [26, 14, 10, 10] },
+        { name: "الجوائز", header: ["الجائزة", "العدد"], rows: prizeRows(), widths: [32, 10] }
       ]));
     });
+    $("downloadCsvBtn").addEventListener("click", function(){ H.download(fileBase() + ".csv", H.toCsv(EXPORT_HEADER, exportRows())); });
     $("downloadPdfBtn").addEventListener("click", function(){
-      var sc = salesCounts(adminRows);
-      var tiles = [{ n: adminRows.length, l: "إجمالي التسجيلات" }].concat(sc.map(function(s){ return { n: s.count, l: s.name }; }));
+      var rows = exportRows();
       H.printReport({
-        title: "شيت الفائزين · عجلة نقطة",
-        subtitle: "بوث معرض هوريكا · " + adminRows.length + " تسجيل",
-        tiles: tiles,
-        header: ["اسم البراند", "رقم الجوال", "موظف المبيعات", "الجائزة", "مسجل في نقطة", "وقت التسجيل"],
-        rows: exportRows().map(function(r){ return [r[0], r[1], r[2], r[3], r[5], r[6]]; }),
-        ltrCols: [1, 5]
+        title: "شيت الفائزين والعملاء · معرض هوريكا",
+        subtitle: rows.length + " تسجيل · " + adminSpins.length + " من العجلة · " + adminLeads.length + " من موقع العملاء",
+        tiles: [{ n: rows.length, l: "كل التسجيلات" }].concat(perPerson().map(function(s){ return { n: s.d + s.w, l: s.name }; })),
+        header: ["اسم البراند", "رقم الجوال", "الموظف", "المصدر", "الجائزة", "ملاحظات إضافية", "وقت التسجيل"],
+        rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[6], r[8]]; }),
+        ltrCols: [1, 6]
       });
     });
 
     $("adminTbody").addEventListener("click", function(e){
       var btn = e.target.closest ? e.target.closest(".row-delete") : null;
       if (!btn) return;
-      var id = btn.getAttribute("data-id");
-
-      if (pendingDeleteId === id){
+      var key = btn.getAttribute("data-key");
+      if (pendingDeleteKey === key){
         clearTimeout(pendingDeleteTimer);
-        pendingDeleteId = null;
-        spinsCol.doc(id).delete().catch(function(){
-          setStatus($("adminStatus"), "error", "ما قدرنا نحذف. حاول ثانية");
-        });
+        pendingDeleteKey = null;
+        var parts = key.split(":"), colRef = parts[0] === "wheel" ? spinsCol : leadsCol;
+        colRef.doc(parts.slice(1).join(":")).delete().catch(function(){ setStatus($("adminStatus"), "error", "ما قدرنا نحذف. حاول ثانية"); });
         renderAdminTable();
       } else {
-        pendingDeleteId = id;
+        pendingDeleteKey = key;
         renderAdminTable();
         clearTimeout(pendingDeleteTimer);
-        pendingDeleteTimer = setTimeout(function(){
-          pendingDeleteId = null;
-          renderAdminTable();
-        }, 3000);
+        pendingDeleteTimer = setTimeout(function(){ pendingDeleteKey = null; renderAdminTable(); }, 3000);
       }
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll(".code-form"), function(form){
+      form.addEventListener("submit", function(e){
+        e.preventDefault();
+        var kind = form.getAttribute("data-kind");
+        var a = H.toLatinDigits(form.elements.code.value).trim(), b = H.toLatinDigits(form.elements.confirm.value).trim();
+        var err = form.querySelector(".field-error"), btn = form.querySelector("button");
+        err.classList.remove("ok");
+        if (!/^\d{4,8}$/.test(a)){ err.textContent = "الرمز لازم يكون من 4 إلى 8 أرقام."; return; }
+        if (a !== b){ err.textContent = "الرمزين مو نفس بعض."; return; }
+        if (!window.crypto || !crypto.subtle){ err.textContent = "المتصفح ما يدعم هذا. افتح من Safari أو Chrome."; return; }
+        btn.disabled = true; err.textContent = "";
+        H.setCode(kind, a).then(function(){
+          btn.disabled = false; form.reset();
+          err.classList.add("ok"); err.textContent = "تغيّر الرمز.";
+        }).catch(function(){ btn.disabled = false; err.textContent = "ما تغيّر. تأكد من النت وحاول ثانية."; });
+      });
     });
   }
 

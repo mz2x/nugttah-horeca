@@ -434,11 +434,6 @@
   </div>
   <div class="sheet-head">
     <h2>شيت العملاء · معرض هوريكا</h2>
-    <div class="actions">
-      <button type="button" class="btn-ghost" id="csvBtn">CSV</button>
-      <button type="button" class="btn-ghost" id="xlsxBtn">Excel</button>
-      <button type="button" class="btn-primary" id="pdfBtn">PDF</button>
-    </div>
   </div>
   <div class="stat-row" id="sheetStats"></div>
   <div class="filters">
@@ -958,8 +953,10 @@
   // ---------------- PIN ----------------
   $("pinForm").addEventListener("submit", function(e){
     e.preventDefault();
-    if (H.checkPin($("pinInput").value)){ $("pinError").textContent = ""; $("pinInput").value = ""; route(); }
-    else { $("pinError").textContent = "الرمز غير صحيح."; $("pinInput").select(); }
+    H.checkPin($("pinInput").value).then(function(ok){
+      if (ok){ $("pinError").textContent = ""; $("pinInput").value = ""; route(); }
+      else { $("pinError").textContent = "الرمز غير صحيح."; $("pinInput").select(); }
+    });
   });
 
   // ---------------- Sheet ----------------
@@ -1081,44 +1078,7 @@
     }
   });
 
-  var HEADER = ["اسم البراند", "رقم الجوال", "موظف المبيعات", "المصدر", "الجائزة", "ملاحظات إضافية", "مسجل في نقطة", "وقت التسجيل"];
-  function exportRows(){
-    return filteredRows().slice().sort(function(a, b){ return a.createdAt - b.createdAt; }).map(function(r){
-      return [r.brandName, r.phone, displayName(r), r.source === "wheel" ? "العجلة" : "مباشر", r.prizeLabel || "",
-        r.notes, r.registered ? "نعم" : "لا", H.fmtDateTime(r.createdAt)];
-    });
-  }
-  function summaryRows(){
-    var map = {}, order = [];
-    filteredRows().forEach(function(r){
-      var name = displayName(r), k = H.normalizeArabic(name);
-      if (!map[k]){ map[k] = { name: name, d: 0, w: 0 }; order.push(k); }
-      if (r.source === "wheel") map[k].w++; else map[k].d++;
-    });
-    return order.map(function(k){ return map[k]; }).sort(function(a, b){ return (b.d + b.w) - (a.d + a.w); });
-  }
-  function fileBase(){ return "nugttah-horeca-leads_" + H.stamp(); }
-
-  $("csvBtn").addEventListener("click", function(){ H.download(fileBase() + ".csv", H.toCsv(HEADER, exportRows())); });
-  $("xlsxBtn").addEventListener("click", function(){
-    H.download(fileBase() + ".xlsx", H.toXlsx([
-      { name: "العملاء", header: HEADER, rows: exportRows(), widths: [26, 16, 20, 10, 28, 44, 12, 20] },
-      { name: "حسب موظف المبيعات", header: ["موظف المبيعات", "مباشر", "العجلة", "المجموع"],
-        rows: summaryRows().map(function(s){ return [s.name, s.d, s.w, s.d + s.w]; }), widths: [26, 10, 10, 10] }
-    ]));
-  });
-  $("pdfBtn").addEventListener("click", function(){
-    var rows = exportRows(), sum = summaryRows();
-    var nWheel = rows.filter(function(r){ return r[3] === "العجلة"; }).length;
-    H.printReport({
-      title: "عملاء معرض هوريكا",
-      subtitle: leadsWord(rows.length) + " · " + (rows.length - nWheel) + " مباشر · " + nWheel + " من العجلة",
-      tiles: [{ n: rows.length, l: "كل العملاء" }].concat(sum.map(function(s){ return { n: s.d + s.w, l: s.name }; })),
-      header: ["اسم البراند", "رقم الجوال", "موظف المبيعات", "المصدر", "الجائزة", "ملاحظات إضافية", "وقت التسجيل"],
-      rows: rows.map(function(r){ return [r[0], r[1], r[2], r[3], r[4], r[5], r[7]]; }),
-      ltrCols: [1, 6]
-    });
-  });
+  // Downloads live in the wheel sheet only (Mazen, 7 Dec 2026).
 
   // ---------------- Toast ----------------
   var toastTimer = null;
@@ -1131,6 +1091,8 @@
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
   }
 
+  // A sheet code changed elsewhere (or loaded late): re-check the sheet gate.
+  H.onCodesChange(function(){ if (current.screen === "sheet" || current.screen === "pin") route(); });
   route();
 })();
 </script>

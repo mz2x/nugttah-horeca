@@ -23,9 +23,10 @@
     location.protocol === "file:";
   var PREFIX = DEV ? "dev_horeca_" : "horeca_";
 
-  // PIN for the sheets (winners sheet + leads sheet). It only hides the view:
-  // anyone who reads this file can see it, and the Firestore rules are open.
-  var ADMIN_PIN = "2019";
+  // Codes: "wheel" opens the wheel site, "admin" opens the sheets. These are the defaults until
+  // someone changes them from the wheel sheet; a changed code lives in <prefix>config/codes as a
+  // PBKDF2 hash. Like everything here it only hides screens: the Firestore rules are open.
+  var DEFAULT_CODES = { wheel: "2030", admin: "2019" };
 
   var db = null;
   try {
@@ -409,13 +410,69 @@
     if (img && !img.complete){ img.onload = go; img.onerror = go; } else go();
   }
 
-  // ---------------- PIN gate ----------------
-  function pinUnlocked(){ try { return sessionStorage.getItem("horeca_pin_ok") === "1"; } catch (e){ return false; } }
-  function checkPin(v){
-    var ok = toLatinDigits(v).trim() === ADMIN_PIN;
-    if (ok){ try { sessionStorage.setItem("horeca_pin_ok", "1"); } catch (e){} }
-    return ok;
+  // ---------------- Codes (wheel entry + sheets) ----------------
+  // The wheel code is remembered on the device; the sheet code for the browser tab.
+  // Tokens for the defaults match what devices unlocked before codes became changeable hold.
+  var CODE_STORE = { wheel: ["local", "nugttah_horeca_wheel_gate", "2030"], admin: ["session", "horeca_pin_ok", "1"] };
+  var codes = { wheel: null, admin: null }, codesReady = false, codeListeners = [], readyWaiters = [];
+  function codesDoc(){ return db ? db.collection(PREFIX + "config").doc("codes") : null; }
+  function markReady(){
+    codesReady = true;
+    readyWaiters.splice(0).forEach(function(f){ f(); });
+    codeListeners.forEach(function(f){ try { f(); } catch (e){ console.error(e); } });
   }
+  if (db){
+    codesDoc().onSnapshot({ includeMetadataChanges: true }, function(doc){
+      // An offline cache that has never seen the doc says nothing about the real codes.
+      if (!doc.exists && doc.metadata && doc.metadata.fromCache) return;
+      var x = (doc.exists && doc.data()) || {};
+      codes.wheel = x.wheel && x.wheel.hash ? x.wheel : null;
+      codes.admin = x.admin && x.admin.hash ? x.admin : null;
+      markReady();
+    }, function(){});
+  }
+  function whenCodesReady(){ return new Promise(function(res){ if (codesReady) res(); else readyWaiters.push(res); }); }
+  function onCodesChange(f){ codeListeners.push(f); }
+  function codeToken(kind){ return codes[kind] ? codes[kind].hash : CODE_STORE[kind][2]; }
+  function codeStorage(kind){ return CODE_STORE[kind][0] === "local" ? localStorage : sessionStorage; }
+  function codeUnlocked(kind){
+    if (!codesReady) return false;
+    try { return codeStorage(kind).getItem(CODE_STORE[kind][1]) === codeToken(kind); } catch (e){ return false; }
+  }
+  function hexOf(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function newSalt(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return hexOf(a); }
+  function pbkdf2(pass, salt){
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"]).then(function(key){
+      return crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 210000, hash: "SHA-256" }, key, 256);
+    }).then(hexOf);
+  }
+  function checkCode(kind, v){
+    v = toLatinDigits(v).trim();
+    return whenCodesReady().then(function(){
+      var c = codes[kind];
+      return c ? pbkdf2(v, c.salt).then(function(h){ return h === c.hash; }) : (v === DEFAULT_CODES[kind]);
+    }).then(function(ok){
+      if (ok){ try { codeStorage(kind).setItem(CODE_STORE[kind][1], codeToken(kind)); } catch (e){} }
+      return ok;
+    });
+  }
+  // New code: 4 to 8 digits. The device that changes it stays unlocked.
+  function setCode(kind, v){
+    v = toLatinDigits(v).trim();
+    if (!/^\d{4,8}$/.test(v)) return Promise.reject(new Error("format"));
+    var salt = newSalt();
+    return pbkdf2(v, salt).then(function(hash){
+      var entry = { hash: hash, salt: salt, updatedAt: Date.now() }, upd = {};
+      upd[kind] = entry;
+      return codesDoc().set(upd, { merge: true }).then(function(){
+        codes[kind] = entry;
+        try { codeStorage(kind).setItem(CODE_STORE[kind][1], hash); } catch (e){}
+      });
+    });
+  }
+  function pinUnlocked(){ return codeUnlocked("admin"); }
+  function checkPin(v){ return checkCode("admin", v); }
 
   // ---------------- Images (staff photos) ----------------
   // Resize to a square JPEG data URL (~15-30 KB) so it fits inside a Firestore doc.
@@ -449,6 +506,8 @@
     attachSuggest: attachSuggest, brandSuggestItems: brandSuggestItems,
     fmtDateTime: fmtDateTime, fmtShort: fmtShort, stamp: stamp,
     download: download, toCsv: toCsv, toXlsx: toXlsx, printReport: printReport,
-    pinUnlocked: pinUnlocked, checkPin: checkPin, fileToAvatar: fileToAvatar
+    pinUnlocked: pinUnlocked, checkPin: checkPin, fileToAvatar: fileToAvatar,
+    codeUnlocked: codeUnlocked, checkCode: checkCode, setCode: setCode, onCodesChange: onCodesChange,
+    whenCodesReady: whenCodesReady, isCodesReady: function(){ return codesReady; }
   };
 })();
