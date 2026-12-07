@@ -568,27 +568,49 @@
       route();
     }, function(){ toast("ما قدرنا نتصل. تأكد من النت.", true); });
 
-    leadsCol.orderBy("createdAt", "desc").limit(3000).onSnapshot({ includeMetadataChanges: true }, function(snap){
-      leads = snap.docs.map(function(d){
-        var x = d.data() || {};
-        return { id: d.id, source: "direct", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
-          contactName: x.contactName || "", branches: x.branches || "", services: Array.isArray(x.services) ? x.services : [],
-          salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: "",
-          createdAt: x.createdAt || 0, pending: d.metadata.hasPendingWrites };
-      });
-      refresh();
-    }, function(){});
+  }
 
-    spinsCol.orderBy("createdAt", "desc").limit(3000).onSnapshot(function(snap){
-      spins = snap.docs.map(function(d){
-        var x = d.data() || {};
-        return { id: d.id, source: "wheel", brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
-          contactName: x.contactName || "", branches: x.branches || "", services: Array.isArray(x.services) ? x.services : [],
-          salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: x.prizeLabel || "",
-          createdAt: x.createdAt || 0, pending: false };
-      });
-      refresh();
-    }, function(){});
+  // Reads cost money past the free daily quota, so each screen loads only what it shows:
+  // a person's page loads that person's customers; only the Admin sheet loads everyone.
+  var loaded_rows = false, scope = "", subs = [];
+  function mapRow(d, source){
+    var x = d.data() || {};
+    return { id: d.id, source: source, brandName: x.brandName || "", phone: x.phone || "", notes: x.notes || "",
+      contactName: x.contactName || "", branches: x.branches || "", services: Array.isArray(x.services) ? x.services : [],
+      salesId: x.salesId || "", salesName: x.salesName || "", registered: !!x.registered, prizeLabel: source === "wheel" ? (x.prizeLabel || "") : "",
+      createdAt: x.createdAt || 0, pending: !!(d.metadata && d.metadata.hasPendingWrites) };
+  }
+  function noop(){}
+  function setScope(next){
+    if (next === scope || !salesCol) return;
+    scope = next;
+    subs.forEach(function(u){ u(); });
+    subs = []; leads = []; spins = []; loaded_rows = false;
+    if (next === "all"){
+      subs.push(leadsCol.orderBy("createdAt", "desc").limit(3000).onSnapshot({ includeMetadataChanges: true }, function(snap){
+        leads = snap.docs.map(function(d){ return mapRow(d, "direct"); }); loaded_rows = true; refresh();
+      }, noop));
+      subs.push(spinsCol.orderBy("createdAt", "desc").limit(3000).onSnapshot(function(snap){
+        spins = snap.docs.map(function(d){ return mapRow(d, "wheel"); }); refresh();
+      }, noop));
+    } else if (next.indexOf("p:") === 0){
+      var id = next.slice(2), p = personById(id), byId = [], byName = [];
+      var mergeSpins = function(){
+        var seen = {};
+        spins = byId.concat(byName).filter(function(r){ if (seen[r.id]) return false; seen[r.id] = 1; return true; });
+        refresh();
+      };
+      subs.push(leadsCol.where("salesId", "==", id).onSnapshot({ includeMetadataChanges: true }, function(snap){
+        leads = snap.docs.map(function(d){ return mapRow(d, "direct"); }); loaded_rows = true; refresh();
+      }, noop));
+      subs.push(spinsCol.where("salesId", "==", id).onSnapshot(function(snap){
+        byId = snap.docs.map(function(d){ return mapRow(d, "wheel"); }); mergeSpins();
+      }, noop));
+      // Wheel spins where the staff name was typed instead of picked carry no id.
+      if (p && p.name) subs.push(spinsCol.where("salesName", "==", p.name).onSnapshot(function(snap){
+        byName = snap.docs.map(function(d){ return mapRow(d, "wheel"); }); mergeSpins();
+      }, noop));
+    }
   }
 
   function personById(id){ for (var i = 0; i < people.length; i++) if (people[i].id === id) return people[i]; return null; }
@@ -631,8 +653,8 @@
     var h = location.hash || "";
     if (!H.db){ show("team"); $("teamGrid").innerHTML = '<p class="empty">ما قدرنا نتصل. تأكد من النت وأعد تحميل الصفحة.</p>'; return; }
     if (h.indexOf("#/sheet") === 0){
-      if (!H.pinUnlocked()){ show("pin"); setTimeout(function(){ $("pinInput").focus(); }, 50); return; }
-      show("sheet"); renderSheet(); return;
+      if (!H.pinUnlocked()){ setScope(""); show("pin"); setTimeout(function(){ $("pinInput").focus(); }, 50); return; }
+      setScope("all"); show("sheet"); renderSheet(); return;
     }
     var m = h.match(/^#\/p\/(.+)$/);
     if (m){
@@ -641,8 +663,8 @@
       if (!personById(id)){ location.hash = "#/"; return; }
       current.personId = id;
       try { if (isGeneral(personById(id))) localStorage.removeItem(ME_KEY); else localStorage.setItem(ME_KEY, id); } catch (e){}
-      if (!isUnlocked(personById(id))){ if (current.screen !== "lock" || lockFor !== id || lockSetting !== !personById(id).pwHash) showLock(personById(id)); return; }
-      show("person"); renderPerson(); return;
+      if (!isUnlocked(personById(id))){ setScope(""); if (current.screen !== "lock" || lockFor !== id || lockSetting !== !personById(id).pwHash) showLock(personById(id)); return; }
+      setScope("p:" + id); show("person"); renderPerson(); return;
     }
     // Home: a phone that already picked someone goes straight to their page.
     if (h === "" && loaded.people){
@@ -650,7 +672,7 @@
       try { me = localStorage.getItem(ME_KEY); } catch (e){}
       if (me && personById(me)){ location.replace("#/p/" + encodeURIComponent(me)); return; }
     }
-    show("team"); renderTeam();
+    setScope(""); show("team"); renderTeam();
   }
 
   function refresh(){
@@ -858,7 +880,7 @@
         (r.notes ? '<span class="n">' + esc(r.notes) + "</span>" : "") +
         '<span class="meta"><span>' + src + " · " + esc(H.fmtShort(r.createdAt)) +
         (r.pending ? ' · <span class="pending">بانتظار الإرسال</span>' : "") + "</span>" + del + "</span></div>";
-    }).join("") : '<p class="empty">ما سجلت عملاء للحين. أول براند تكلمه، سجله هنا.</p>';
+    }).join("") : (loaded_rows ? '<p class="empty">ما سجلت عملاء للحين. أول براند تكلمه، سجله هنا.</p>' : '<p class="empty">جاري التحميل…</p>');
   }
 
   $("myLeads").addEventListener("click", function(e){
@@ -938,15 +960,24 @@
   brandInput.addEventListener("input", updateRegTag);
   [brandInput, phoneInput].forEach(function(el){ el.addEventListener("input", function(){ $("dupWarn").hidden = true; dupConfirmed = ""; }); });
 
+  // This page holds only the person's own customers, so the rest is asked from the server:
+  // same phone or same brand name, at most four small reads. No answer in 3 s counts as no duplicate.
   function findDuplicate(phone, brand){
     var nb = H.normalizeArabic(brand);
     var all = allRows();
     for (var i = 0; i < all.length; i++){
       var r = all[i];
-      if ((phone && r.phone === phone) || (nb && H.normalizeArabic(r.brandName) === nb)) return r;
+      if ((phone && r.phone === phone) || (nb && H.normalizeArabic(r.brandName) === nb)) return Promise.resolve(r);
     }
-    return null;
+    if (!navigator.onLine) return Promise.resolve(null);
+    var checks = [[leadsCol, "phone", phone, "direct"], [spinsCol, "phone", phone, "wheel"], [leadsCol, "brandName", brand, "direct"], [spinsCol, "brandName", brand, "wheel"]];
+    var lookup = Promise.all(checks.map(function(c){
+      return c[0].where(c[1], "==", c[2]).limit(1).get().then(function(snap){ return snap.empty ? null : mapRow(snap.docs[0], c[3]); }, function(){ return null; });
+    })).then(function(found){ return found.filter(Boolean)[0] || null; });
+    var timeout = new Promise(function(res){ setTimeout(function(){ res(null); }, 3000); });
+    return Promise.race([lookup, timeout]);
   }
+  var checking = false;
 
   $("leadForm").addEventListener("submit", function(e){
     e.preventDefault();
@@ -963,9 +994,13 @@
     if (contactName.length < 2){ err.textContent = "اكتب اسم المسؤول ومسماه الوظيفي."; contactInput.focus(); return; }
     if (!H.isBusinessPhone(phone)){ err.textContent = "الرقم لازم يكون 10 أرقام: جوال يبدأ بـ 05 أو ثابت يبدأ بـ 01."; phoneInput.focus(); return; }
     err.textContent = "";
+    if (checking) return;
 
-    var dup = findDuplicate(phone, brand);
     var key = phone + "|" + H.normalizeArabic(brand);
+    var addBtn = $("addBtn");
+    checking = true; addBtn.disabled = true; addBtn.textContent = "لحظة…";
+    (dupConfirmed === key ? Promise.resolve(null) : findDuplicate(phone, brand)).then(function(dup){
+    checking = false; addBtn.disabled = false; addBtn.textContent = "أضف العميل";
     if (dup && dupConfirmed !== key){
       var who = dup.salesName || "شخص";
       var same = dup.phone === phone ? "هذا الرقم" : "هذا البراند";
@@ -989,6 +1024,7 @@
     $("regTag").hidden = true; $("dupWarn").hidden = true; dupConfirmed = "";
     toast(navigator.onLine ? "تمت الإضافة · " + brand : "انحفظ على جوالك، وبيترسل أول ما يرجع النت");
     brandInput.focus();
+    });
   });
 
   // ---------------- PIN ----------------
